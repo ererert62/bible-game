@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Xu Ni Games — Start Screen</title>
+  <script src="start_config.js" onerror="window.__noStartConfig=true"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #040914;
+      color: #e9e2d6;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+      min-width: 0;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      aspect-ratio: 1080 / 2400;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9);
+      border-radius: 6px;
+      touch-action: none;
+    }
+
+    .toggle-editor-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 50;
+      background: rgba(14, 22, 37, 0.92);
+      color: #f3c878;
+      border: 1px solid rgba(224, 169, 123, 0.45);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    .toggle-editor-btn:hover { background: rgba(25, 39, 64, 0.96); }
+
+    .editor {
+      width: 365px;
+      height: 100%;
+      background: #0e1624;
+      border-left: 1px solid rgba(224, 169, 123, 0.22);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      flex-shrink: 0;
+      transition: margin-right 0.25s ease, transform 0.25s ease;
+    }
+    .editor.collapsed {
+      margin-right: -365px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 860px) {
+      .editor {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(350px, 88vw);
+        box-shadow: -12px 0 40px rgba(0,0,0,0.75);
+      }
+      .editor.collapsed {
+        margin-right: 0;
+        transform: translateX(105%);
+      }
+    }
+
+    .editor-head {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-right: 110px;
+    }
+    .editor-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f3c878;
+    }
+    .editor-status {
+      font-size: 12px;
+      color: #8ea2c2;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .btn {
+      background: #1a2740;
+      color: #e6ecf5;
+      border: 1px solid #354d75;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:hover { background: #243556; }
+    .btn:active { transform: scale(0.96); }
+    .btn.primary {
+      background: #b5693d;
+      color: #fff;
+      border-color: #f0b878;
+    }
+    .btn.primary:hover { background: #c77647; }
+    .btn.save-js {
+      background: #266b47;
+      border-color: #6ce0a0;
+      color: #fff;
+      grid-column: span 2;
+      font-size: 12.5px;
+    }
+    .btn.save-js:hover { background: #2f8056; }
+    .btn.active {
+      background: #2b4570;
+      border-color: #f3c878;
+      color: #fff;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 7px 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tab-btn {
+      background: transparent;
+      color: #8ea2c2;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #1e3152;
+      color: #f6c97a;
+      border-color: rgba(243, 200, 120, 0.45);
+    }
+
+    .editor-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .editor-body::-webkit-scrollbar { width: 6px; }
+    .editor-body::-webkit-scrollbar-thumb {
+      background: #2c4063;
+      border-radius: 3px;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+
+    /* Карточки тем */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .theme-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #162238;
+      border: 1px solid #2b4066;
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      text-align: left;
+      color: #e9e2d6;
+      transition: all 0.15s;
+    }
+    .theme-card:hover { background: #1e2e4a; border-color: #4f6fa3; }
+    .theme-card.active {
+      background: #213457;
+      border-color: #f3c878;
+      box-shadow: 0 0 0 1px rgba(243, 200, 120, 0.35);
+    }
+    .theme-info { display: flex; flex-direction: column; gap: 2px; }
+    .theme-name { font-size: 12.5px; font-weight: 700; color: #ffe7b8; }
+    .theme-desc { font-size: 11px; color: #94a8c7; }
+    .theme-dots { display: flex; gap: 3px; flex-shrink: 0; }
+    .theme-dot {
+      width: 12px; height: 22px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #f0b878;
+    }
+
+    .ctrl { display: flex; flex-direction: column; gap: 3px; }
+    .ctrl-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #cfd9e8;
+    }
+    .ctrl-val {
+      font-variant-numeric: tabular-nums;
+      color: #f3c878; font-weight: 700; font-size: 12px;
+    }
+    .ctrl-inline {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #cfd9e8; gap: 8px;
+    }
+    input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: #e0a97b; cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%; accent-color: #e0a97b; cursor: pointer; height: 6px;
+    }
+    select {
+      width: 100%; background: #1a2740; color: #fff;
+      border: 1px solid #354d75; border-radius: 7px; padding: 6px 8px;
+      font-size: 12px; cursor: pointer;
+    }
+    .color-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 12px;
+    }
+    input[type="color"] {
+      width: 48px; height: 26px; border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 6px; background: transparent; cursor: pointer; padding: 0;
+    }
+    .palette-swatches { display: flex; gap: 6px; }
+    .palette-swatches input[type="color"] {
+      flex: 1; width: auto; height: 28px; border-radius: 6px;
+    }
+    .seg { display: flex; gap: 6px; }
+    .seg .btn { flex: 1; }
+
+    .editor-foot {
+      padding: 10px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .editor-foot .btn { flex: 1; }
+  </style>
+</head>
+<body>
+
+<button class="toggle-editor-btn" id="btnToggleEditor">⚙ Скрыть</button>
+
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="scene" width="1080" height="2400"></canvas>
+  </div>
+
+  <aside class="editor" id="editorPanel">
+    <div class="editor-head">
+      <div class="editor-title">Редактор заставки</div>
+      <div class="editor-status" id="editorStatus">Статус: загрузка...</div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="btn save-js" id="btnSaveJs">💾 Сохранить start_config.js</button>
+      <button class="btn" id="btnShowSplash">👁 Экран Play</button>
+      <button class="btn" id="btnShowCubes">🧩 Все кубики</button>
+      <button class="btn primary" id="btnTestRun">▶ Старт теста</button>
+      <button class="btn" id="btnTestEarth">🌌 Тест + в Earth</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="themes">🎨 Темы</button>
+      <button class="tab-btn" data-tab="intro">▶ Старт / Финал</button>
+      <button class="tab-btn" data-tab="physics">⚙ Физика</button>
+    </div>
+
+    <div class="editor-body">
+
+      <!-- ВКЛАДКА 1: ГОТОВЫЕ ТЕМЫ ВСЕЙ СЦЕНЫ + ПОДСТРОЙКА -->
+      <div class="tab-pane active" id="pane-themes">
+        <div class="section">
+          <div class="section-title">Готовые темы всей сцены (в 1 клик)</div>
+          <div class="theme-grid" id="themeList"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Тонкая правка подложки (back.png)</div>
+
+          <div class="color-row">
+            <span>Оттенок подложки</span>
+            <input type="color" id="cfg_bgTintColor" data-preview="bg" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Сила оттенка подложки</span><span class="ctrl-val" id="val_bgTintBlend"></span></div>
+            <input type="range" id="cfg_bgTintBlend" min="0" max="1" step="0.02" data-preview="bg" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Яркость подложки</span><span class="ctrl-val" id="val_bgBright"></span></div>
+            <input type="range" id="cfg_bgBright" min="0.4" max="1.3" step="0.02" data-preview="bg" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Контраст тиснения</span><span class="ctrl-val" id="val_bgContrast"></span></div>
+            <input type="range" id="cfg_bgContrast" min="0.8" max="1.6" step="0.02" data-preview="bg" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Насыщенность подложки</span><span class="ctrl-val" id="val_bgSat"></span></div>
+            <input type="range" id="cfg_bgSat" min="0" max="1.8" step="0.02" data-preview="bg" />
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Тонкая правка кубиков</div>
+          <div class="palette-swatches">
+            <input type="color" id="palColor_0" data-preview="cubes" />
+            <input type="color" id="palColor_1" data-preview="cubes" />
+            <input type="color" id="palColor_2" data-preview="cubes" />
+            <input type="color" id="palColor_3" data-preview="cubes" />
+            <input type="color" id="palColor_4" data-preview="cubes" />
+          </div>
+          <button class="btn" id="btnShufflePalette">🎲 Перемешать раскладку</button>
+
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Сила перекраски</span><span class="ctrl-val" id="val_paletteBlend"></span></div>
+            <input type="range" id="cfg_paletteBlend" min="0" max="1" step="0.02" data-preview="cubes" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Яркость кубиков</span><span class="ctrl-val" id="val_cubeBright"></span></div>
+            <input type="range" id="cfg_cubeBright" min="0.5" max="1.5" step="0.02" data-preview="cubes" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Контраст кубиков</span><span class="ctrl-val" id="val_cubeContrast"></span></div>
+            <input type="range" id="cfg_cubeContrast" min="0.6" max="1.6" step="0.02" data-preview="cubes" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Насыщенность кубиков</span><span class="ctrl-val" id="val_cubeSat"></span></div>
+            <input type="range" id="cfg_cubeSat" min="0" max="2.0" step="0.02" data-preview="cubes" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 2: СТАРТ (PLAY) И ПЕРЕХОД В EARTH -->
+      <div class="tab-pane" id="pane-intro">
+        <div class="section">
+          <div class="section-title">До нажатия Play</div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Увеличение (Zoom)</span><span class="ctrl-val" id="val_startZoom"></span></div>
+            <input type="range" id="cfg_startZoom" min="1.00" max="1.30" step="0.01" data-preview="splash" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Сдвиг по Y</span><span class="ctrl-val" id="val_startOffsetY"></span></div>
+            <input type="range" id="cfg_startOffsetY" min="-200" max="200" step="2" data-preview="splash" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Затемнение перед Play</span><span class="ctrl-val" id="val_darkness"></span></div>
+            <input type="range" id="cfg_darkness" min="0" max="0.80" step="0.01" data-preview="splash" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Виньетка</span><span class="ctrl-val" id="val_vignette"></span></div>
+            <input type="range" id="cfg_vignette" min="0" max="0.90" step="0.01" data-preview="splash" />
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Кнопка Play</div>
+          <select id="cfg_playBtnStyle" data-preview="splash">
+            <option value="gold">Золотой медальон</option>
+            <option value="embossed">Тиснение под фон</option>
+            <option value="minimal">Чистая стрелка</option>
+          </select>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Позиция Y</span><span class="ctrl-val" id="val_playBtnY"></span></div>
+            <input type="range" id="cfg_playBtnY" min="1150" max="2000" step="5" data-preview="splash" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Размер</span><span class="ctrl-val" id="val_playBtnSize"></span></div>
+            <input type="range" id="cfg_playBtnSize" min="90" max="300" step="4" data-preview="splash" />
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Переход в меню Earth (#040914)</div>
+          <select id="cfg_outroStyle">
+            <option value="nightWave">Волна ночной синевы + звёзды</option>
+            <option value="eclipse">Мягкое угасание в космос</option>
+            <option value="scatter">Разлёт кубиков в стороны</option>
+          </select>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Пауза после сборки</span><span class="ctrl-val" id="val_outroPause"></span></div>
+            <input type="range" id="cfg_outroPause" min="0.1" max="1.8" step="0.05" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Длительность ухода</span><span class="ctrl-val" id="val_outroDuration"></span></div>
+            <input type="range" id="cfg_outroDuration" min="0.5" max="2.5" step="0.05" />
+          </div>
+          <div class="ctrl-inline">
+            <span>Плашка «ЗАГРУЗКА %»</span>
+            <input type="checkbox" id="cfg_showLoadingPill" />
+          </div>
+          <div class="ctrl-inline">
+            <span>Автопереход в ../earth/index.html</span>
+            <input type="checkbox" id="cfg_autoRedirect" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 3: ФИЗИКА И ЗВУК -->
+      <div class="tab-pane" id="pane-physics">
+        <div class="section">
+          <div class="section-title">Падение и физика</div>
+          <div class="seg">
+            <button class="btn active" id="btnModeCascade">Сверху в лоток</button>
+            <button class="btn" id="btnModeZdrop">На стол (2.5D)</button>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Гравитация (скорость)</span><span class="ctrl-val" id="val_gravity"></span></div>
+            <input type="range" id="cfg_gravity" min="900" max="4600" step="50" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Вращение</span><span class="ctrl-val" id="val_spinMul"></span></div>
+            <input type="range" id="cfg_spinMul" min="0" max="2.5" step="0.1" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Отскок</span><span class="ctrl-val" id="val_bounce"></span></div>
+            <input type="range" id="cfg_bounce" min="0.1" max="0.6" step="0.02" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Отталкивание соседей</span><span class="ctrl-val" id="val_pushMul"></span></div>
+            <input type="range" id="cfg_pushMul" min="0" max="2.5" step="0.1" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Растяжка темпа</span><span class="ctrl-val" id="val_tempo"></span></div>
+            <input type="range" id="cfg_tempo" min="0.45" max="2.0" step="0.05" />
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Звук</div>
+          <button class="btn active" id="btnSound">Звук: ВКЛ</button>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Громкость</span><span class="ctrl-val" id="val_volume"></span></div>
+            <input type="range" id="cfg_volume" min="0" max="1" step="0.05" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="editor-foot">
+      <button class="btn" id="btnLoadCfg">📂 Загрузить</button>
+      <button class="btn" id="btnResetCfg">↺ Сброс</button>
+      <button class="btn primary" id="btnCopyCfg">📋 JSON</button>
+      <input type="file" id="inLoadCfg" accept=".js,.json,.txt" hidden />
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const W = 1080;
+  const H = 2400;
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const statusEl = document.getElementById('editorStatus');
+
+  const STORAGE_KEY = 'xuni_start_editor_v4';
+
+  // === КОМПЛЕКСНЫЕ ТЕМЫ ВСЕЙ СЦЕНЫ (подложка + кубики + кнопка + переход) ===
+  const SCENE_THEMES = {
+    nightCreation: {
+      name: '🌌 Ночь Творения (под меню Земля)',
+      desc: 'Сапфировая фактура + золото зари → идеально с earth',
+      settings: {
+        bgTintColor: '#1f457a',
+        bgTintBlend: 0.92,
+        bgBright: 0.60,
+        bgContrast: 1.24,
+        bgSat: 1.05,
+        tintColor: '#071224',
+        tintAlpha: 0.42,
+        darkness: 0.30,
+        vignette: 0.58,
+        playBtnStyle: 'gold',
+        paletteColors: ['#1d3961', '#38587d', '#cfa048', '#b8ab92', '#264973'],
+        paletteBlend: 0.85,
+        cubeBright: 0.90,
+        cubeContrast: 1.18,
+        cubeSat: 1.15,
+        cubeHue: 0,
+        outroStyle: 'eclipse'
+      }
+    },
+    twilightGold: {
+      name: '✨ Сумерки и Античная бронза',
+      desc: 'Тёмный дымчатый крафт + синий, золото и олива',
+      settings: {
+        bgTintColor: '#3a302b',
+        bgTintBlend: 0.45,
+        bgBright: 0.65,
+        bgContrast: 1.22,
+        bgSat: 0.72,
+        tintColor: '#141114',
+        tintAlpha: 0.40,
+        darkness: 0.34,
+        vignette: 0.58,
+        playBtnStyle: 'gold',
+        paletteColors: ['#243e61', '#c99438', '#4d647a', '#baa888', '#687854'],
+        paletteBlend: 0.82,
+        cubeBright: 0.94,
+        cubeContrast: 1.15,
+        cubeSat: 1.08,
+        cubeHue: 0,
+        outroStyle: 'nightWave'
+      }
+    },
+    slateMonolith: {
+      name: '🪨 Ночной сланец и Золото',
+      desc: 'Тёмный графитово-синий камень в тон кнопкам меню',
+      settings: {
+        bgTintColor: '#2a3c54',
+        bgTintBlend: 0.72,
+        bgBright: 0.62,
+        bgContrast: 1.25,
+        bgSat: 0.45,
+        tintColor: '#0c1522',
+        tintAlpha: 0.42,
+        darkness: 0.32,
+        vignette: 0.60,
+        playBtnStyle: 'gold',
+        paletteColors: ['#293d54', '#c49442', '#586a7d', '#bfb49c', '#4a5a4e'],
+        paletteBlend: 0.82,
+        cubeBright: 0.92,
+        cubeContrast: 1.16,
+        cubeSat: 1.05,
+        cubeHue: 0,
+        outroStyle: 'eclipse'
+      }
+    },
+    parchmentToNight: {
+      name: '📜 Пергамент Ноя → Волна ночи',
+      desc: 'Тёплые камни Ноя, накрытые в конце волной ночного неба',
+      settings: {
+        bgTintColor: '#9e8260',
+        bgTintBlend: 0.30,
+        bgBright: 0.84,
+        bgContrast: 1.14,
+        bgSat: 0.78,
+        tintColor: '#22140a',
+        tintAlpha: 0.42,
+        darkness: 0.34,
+        vignette: 0.55,
+        playBtnStyle: 'embossed',
+        paletteColors: ['#dfd0b4', '#c9963b', '#7d8c5e', '#4c6680', '#965342'],
+        paletteBlend: 0.78,
+        cubeBright: 0.98,
+        cubeContrast: 1.12,
+        cubeSat: 1.08,
+        cubeHue: 0,
+        outroStyle: 'nightWave'
+      }
+    },
+    edenDeep: {
+      name: '🌿 Глубокий Эдем и Небо',
+      desc: 'Тёмно-изумрудные и сапфировые камни с золотом',
+      settings: {
+        bgTintColor: '#1b474a',
+        bgTintBlend: 0.86,
+        bgBright: 0.60,
+        bgContrast: 1.24,
+        bgSat: 0.95,
+        tintColor: '#071b1e',
+        tintAlpha: 0.42,
+        darkness: 0.32,
+        vignette: 0.58,
+        playBtnStyle: 'gold',
+        paletteColors: ['#22524c', '#1e3c61', '#cfa14a', '#5f7d63', '#c8bea4'],
+        paletteBlend: 0.84,
+        cubeBright: 0.92,
+        cubeContrast: 1.15,
+        cubeSat: 1.10,
+        cubeHue: 0,
+        outroStyle: 'eclipse'
+      }
+    },
+    warmOriginal: {
+      name: '📦 Оригинальный тёплый картон',
+      desc: 'Исходный цвет PSD без тонирования',
+      settings: {
+        bgTintColor: '#8c6239',
+        bgTintBlend: 0.0,
+        bgBright: 1.0,
+        bgContrast: 1.0,
+        bgSat: 1.0,
+        tintColor: '#2c1708',
+        tintAlpha: 0.42,
+        darkness: 0.34,
+        vignette: 0.55,
+        playBtnStyle: 'embossed',
+        paletteColors: ['#dfd0b4', '#c9963b', '#7d8c5e', '#4c6680', '#965342'],
+        paletteBlend: 0.0,
+        cubeBright: 1.0,
+        cubeContrast: 1.08,
+        cubeSat: 1.12,
+        cubeHue: 0,
+        outroStyle: 'nightWave'
+      }
+    }
+  };
+
+  const DEFAULT_CFG = {
+    sceneTheme: 'nightCreation',
+
+    startZoom: 1.09,
+    startOffsetY: 30,
+    darkness: 0.30,
+    tintColor: '#071224',
+    tintAlpha: 0.42,
+    vignette: 0.58,
+    transitionDuration: 0.65,
+
+    bgTintColor: '#1f457a',
+    bgTintBlend: 0.92,
+    bgBright: 0.60,
+    bgContrast: 1.24,
+    bgSat: 1.05,
+
+    playBtnStyle: 'gold',
+    playBtnY: 1410,
+    playBtnSize: 184,
+    playBtnAlpha: 0.95,
+    playPulse: 1.0,
+
+    paletteColors: ['#1d3961', '#38587d', '#cfa048', '#b8ab92', '#264973'],
+    paletteBlend: 0.85,
+    paletteSeed: 1,
+    cubeHue: 0,
+    cubeSat: 1.15,
+    cubeBright: 0.90,
+    cubeContrast: 1.18,
+
+    mode: 'cascade',
+    gravity: 2800,
+    spinMul: 1.8,
+    bounce: 0.28,
+    pushMul: 2.0,
+    tempo: 0.75,
+
+    outroStyle: 'eclipse',
+    outroPause: 0.45,
+    outroDuration: 1.35,
+    showLoadingPill: true,
+    autoRedirect: false,
+
+    soundEnabled: true,
+    volume: 0.75
+  };
+
+  function cloneDefaults() {
+    return { ...DEFAULT_CFG, paletteColors: [...DEFAULT_CFG.paletteColors] };
+  }
+
+  let cfg = cloneDefaults();
+
+  if (window.START_CONFIG) {
+    cfg = { ...cloneDefaults(), ...window.START_CONFIG };
+  } else {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) cfg = { ...cloneDefaults(), ...JSON.parse(saved) };
+    } catch (_) {}
+  }
+  if (!Array.isArray(cfg.paletteColors) || cfg.paletteColors.length !== 5) {
+    cfg.paletteColors = [...DEFAULT_CFG.paletteColors];
+  }
+
+  function saveCfg() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+
+  function createFallbackScene() {
+    const cols = [
+      { c: 2, x: 61,  w: 189 },
+      { c: 3, x: 253, w: 191 },
+      { c: 4, x: 447, w: 188 },
+      { c: 5, x: 639, w: 190 },
+      { c: 6, x: 833, w: 189 },
+    ];
+    const rows = [
+      { r: 13, y: 2185, h: 192 },
+      { r: 12, y: 1990, h: 192 },
+      { r: 11, y: 1795, h: 193 },
+      { r: 10, y: 1600, h: 192 },
+      { r: 9,  y: 1404, h: 192 },
+      { r: 8,  y: 1209, h: 192 },
+      { r: 7,  y: 1012, h: 194 },
+      { r: 6,  y: 818,  h: 192 },
+      { r: 5,  y: 623,  h: 192 },
+      { r: 4,  y: 428,  h: 191 },
+      { r: 3,  y: 233,  h: 191 },
+      { r: 2,  y: 36,   h: 193 },
+    ];
+    const layers = [{
+      name: 'back',
+      file: 'back.png',
+      x: -5, y: -8, width: 1089, height: 2420,
+      zIndex: 0
+    }];
+    let z = 1;
+    for (const row of rows) {
+      for (let i = cols.length - 1; i >= 0; i--) {
+        const col = cols[i];
+        const name = `cube_${row.r}_${col.c}`;
+        layers.push({
+          name,
+          file: `${name}.png`,
+          x: col.x, y: row.y, width: col.w, height: row.h,
+          zIndex: z++
+        });
+      }
+    }
+    return { canvas: { width: 1080, height: 2400 }, layers };
+  }
+
+  const SPAWN_WAVES = [
+    { count: 5,  batchSize: 1, interval: 0.65, intraDelay: 0.00 },
+    { count: 10, batchSize: 2, interval: 0.62, intraDelay: 0.09 },
+    { count: 15, batchSize: 3, interval: 0.50, intraDelay: 0.07 },
+    { count: 15, batchSize: 4, interval: 0.36, intraDelay: 0.05 },
+    { count: 15, batchSize: 5, interval: 0.22, intraDelay: 0.04 },
+  ];
+
+  const outroStars = Array.from({ length: 95 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 1.4 + Math.random() * 2.8,
+    phase: Math.random() * Math.PI * 2,
+    speed: 1.4 + Math.random() * 2.2
+  }));
+
+  const outroDust = Array.from({ length: 36 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 2 + Math.random() * 4,
+    vy: -25 - Math.random() * 45,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  // === ЗВУК ===
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!cfg.soundEnabled) return;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function unlockAudio() {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'running') {
+      ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev =>
+        window.removeEventListener(ev, unlockAudio)
+      );
+    }
+  }
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev =>
+    window.addEventListener(ev, unlockAudio, { passive: true })
+  );
+
+  function playTap(intensity = 0.5, pitchOffset = 0) {
+    if (!cfg.soundEnabled || cfg.volume <= 0 || !audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+    const vol = Math.min(0.32, Math.max(0.015, intensity * 0.22 * cfg.volume));
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    const baseFreq = 125 + pitchOffset * 35 + Math.random() * 25;
+    osc.frequency.setValueAtTime(baseFreq * 1.4, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.06);
+
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.075);
+  }
+
+  function playStartChime() {
+    if (!cfg.soundEnabled || cfg.volume <= 0 || !audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+    [280, 420].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + idx * 0.05 + 0.12);
+      gain.gain.setValueAtTime(0.14 * cfg.volume, now + idx * 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.05);
+      osc.stop(now + idx * 0.05 + 0.2);
+    });
+  }
+
+  // === ЗАГРУЗКА И ПЕРЕКРАСКА ФОНА + КУБИКОВ ===
+  const images = new Map();
+  const processedTextures = new Map();
+  let processedBg = null;
+  const paletteGrid = new Map();
+  let sceneData = null;
+  let bgLayer = null;
+  let bgReady = false;
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildPaletteGrid() {
+    paletteGrid.clear();
+    const rng = mulberry32((cfg.paletteSeed || 1) * 9301 + 49297);
+    for (let r = 2; r <= 13; r++) {
+      for (let c = 2; c <= 6; c++) {
+        const left = c > 2 ? paletteGrid.get(`${r}_${c - 1}`) : -1;
+        const top  = r > 2 ? paletteGrid.get(`${r - 1}_${c}`) : -1;
+        const d1   = (r > 2 && c > 2) ? paletteGrid.get(`${r - 1}_${c - 1}`) : -1;
+        const d2   = (r > 2 && c < 6) ? paletteGrid.get(`${r - 1}_${c + 1}`) : -1;
+
+        let choices = [0, 1, 2, 3, 4].filter(idx => idx !== left && idx !== top);
+        const noDiag = choices.filter(idx => idx !== d1 && idx !== d2);
+        if (noDiag.length > 0) choices = noDiag;
+
+        const pick = choices[Math.floor(rng() * choices.length)];
+        paletteGrid.set(`${r}_${c}`, pick);
+      }
+    }
+  }
+
+  function rebuildBgTexture() {
+    const img = bgLayer ? images.get(bgLayer.file) : null;
+    if (!img) return;
+
+    const hasFilter = (
+      Math.abs(cfg.bgBright - 1) > 0.01 ||
+      Math.abs(cfg.bgContrast - 1) > 0.01 ||
+      Math.abs(cfg.bgSat - 1) > 0.01
+    );
+
+    if (!hasFilter && cfg.bgTintBlend <= 0.005) {
+      processedBg = null;
+      return;
+    }
+
+    const ow = img.naturalWidth || bgLayer.width;
+    const oh = img.naturalHeight || bgLayer.height;
+    if (!processedBg || processedBg.width !== ow || processedBg.height !== oh) {
+      processedBg = document.createElement('canvas');
+      processedBg.width = ow;
+      processedBg.height = oh;
+    }
+
+    const bctx = processedBg.getContext('2d');
+    bctx.clearRect(0, 0, ow, oh);
+    bctx.save();
+    bctx.globalCompositeOperation = 'source-over';
+    if ('filter' in bctx && hasFilter) {
+      bctx.filter = `brightness(${cfg.bgBright}) contrast(${cfg.bgContrast}) saturate(${cfg.bgSat})`;
+    }
+    bctx.drawImage(img, 0, 0, ow, oh);
+    bctx.filter = 'none';
+
+    if (cfg.bgTintBlend > 0.005) {
+      bctx.globalCompositeOperation = 'color';
+      bctx.globalAlpha = cfg.bgTintBlend;
+      bctx.fillStyle = cfg.bgTintColor;
+      bctx.fillRect(0, 0, ow, oh);
+
+      bctx.globalAlpha = 1;
+      bctx.globalCompositeOperation = 'destination-in';
+      bctx.drawImage(img, 0, 0, ow, oh);
+    }
+    bctx.restore();
+  }
+
+  function needsColorProcessing() {
+    return (
+      cfg.paletteBlend > 0.005 ||
+      cfg.cubeHue !== 0 ||
+      Math.abs(cfg.cubeSat - 1) > 0.01 ||
+      Math.abs(cfg.cubeBright - 1) > 0.01 ||
+      Math.abs(cfg.cubeContrast - 1) > 0.01
+    );
+  }
+
+  function rebuildCubeTexture(c) {
+    const img = images.get(c.file);
+    if (!img) return;
+
+    if (!needsColorProcessing()) {
+      processedTextures.delete(c.name);
+      return;
+    }
+
+    let off = processedTextures.get(c.name);
+    const ow = img.naturalWidth || c.w;
+    const oh = img.naturalHeight || c.h;
+    if (!off || off.width !== ow || off.height !== oh) {
+      off = document.createElement('canvas');
+      off.width = ow;
+      off.height = oh;
+      processedTextures.set(c.name, off);
+    }
+
+    const octx = off.getContext('2d');
+    octx.clearRect(0, 0, ow, oh);
+    octx.save();
+    octx.globalCompositeOperation = 'source-over';
+
+    const hasFilter = (
+      cfg.cubeHue !== 0 ||
+      Math.abs(cfg.cubeSat - 1) > 0.01 ||
+      Math.abs(cfg.cubeBright - 1) > 0.01 ||
+      Math.abs(cfg.cubeContrast - 1) > 0.01
+    );
+
+    if ('filter' in octx && hasFilter) {
+      octx.filter = `hue-rotate(${cfg.cubeHue}deg) saturate(${cfg.cubeSat}) brightness(${cfg.cubeBright}) contrast(${cfg.cubeContrast})`;
+    }
+    octx.drawImage(img, 0, 0, ow, oh);
+    octx.filter = 'none';
+
+    if (cfg.paletteBlend > 0.005 && cfg.paletteColors && cfg.paletteColors.length > 0) {
+      const colorIdx = paletteGrid.get(`${c.r}_${c.c}`) ?? ((c.r + c.c) % 5);
+      const hex = cfg.paletteColors[colorIdx % cfg.paletteColors.length];
+
+      octx.globalCompositeOperation = 'color';
+      octx.globalAlpha = cfg.paletteBlend;
+      octx.fillStyle = hex;
+      octx.fillRect(0, 0, ow, oh);
+
+      octx.globalAlpha = 1;
+      octx.globalCompositeOperation = 'destination-in';
+      octx.drawImage(img, 0, 0, ow, oh);
+    }
+
+    octx.restore();
+  }
+
+  function rebuildAllCubeTextures() {
+    buildPaletteGrid();
+    for (const c of cubes) {
+      rebuildCubeTexture(c);
+    }
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve) => {
+      if (images.has(src)) return resolve(images.get(src));
+      const img = new Image();
+      img.onload = () => { images.set(src, img); resolve(img); };
+      img.onerror = () => { images.set(src, null); resolve(null); };
+      img.src = src;
+    });
+  }
+
+  async function loadSceneJson() {
+    try {
+      const res = await fetch('scene.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !Array.isArray(data.layers)) throw new Error('bad json');
+      return data;
+    } catch (_) {
+      return createFallbackScene();
+    }
+  }
+
+  // === СОСТОЯНИЕ СЦЕНЫ ===
+  let phase = 'waiting'; // 'waiting' | 'running' | 'outro' | 'done' | 'preview'
+  let cubes = [];
+  let cubeMap = new Map();
+  let spawnQueue = [];
+  let spawnedCount = 0;
+  let elapsedSpawn = 0;
+  let transProgress = 0;
+  let startBlend = 1;
+  let outroTime = 0;
+  let outroProgress = 0;
+  let doneHoldTimer = 0;
+  let forceRedirectThisRun = false;
+
+  let hoveredPlay = false;
+  let pressedPlay = false;
+
+  let camShake = 0;
+  let particles = [];
+  let toastText = '';
+  let toastTimer = 0;
+
+  function updateStatusText() {
+    if (!statusEl) return;
+    if (phase === 'waiting') {
+      statusEl.textContent = 'Статус: Ожидание нажатия ▶';
+    } else if (phase === 'running') {
+      statusEl.textContent = `Статус: Падение (${spawnedCount} / ${cubes.length})`;
+    } else if (phase === 'outro') {
+      statusEl.textContent = 'Статус: Переход в ночное небо...';
+    } else if (phase === 'done') {
+      statusEl.textContent = 'Статус: Готово к earth/index.html';
+    } else if (phase === 'preview') {
+      statusEl.textContent = 'Статус: Предпросмотр темы и цветов';
+    }
+  }
+
+  function buildCubes() {
+    cubes = [];
+    cubeMap.clear();
+    for (const layer of sceneData.layers) {
+      if (layer.name === 'back' || layer.zIndex === 0) {
+        bgLayer = layer;
+        continue;
+      }
+      const m = /^cube_(\d+)_(\d+)$/.exec(layer.name);
+      if (!m) continue;
+      const r = Number(m[1]);
+      const c = Number(m[2]);
+
+      const cube = {
+        name: layer.name,
+        file: layer.file,
+        r,
+        c,
+        targetX: layer.x,
+        targetY: layer.y,
+        w: layer.width,
+        h: layer.height,
+        zIndex: layer.zIndex,
+
+        scheduledAt: 0,
+        spawned: false,
+        settled: false,
+        impacts: 0,
+        x: layer.x,
+        y: layer.y,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        angle: 0,
+        vAngle: 0,
+        scaleX: 1,
+        scaleY: 1,
+        alpha: 1,
+        outroSeed: Math.random()
+      };
+      cubes.push(cube);
+      cubeMap.set(layer.name, cube);
+    }
+
+    if (cubes.length === 0) {
+      sceneData = createFallbackScene();
+      buildCubes();
+    }
+  }
+
+  function prepareSpawnQueue() {
+    if (cfg.mode === 'cascade') {
+      const byRow = new Map();
+      for (const c of cubes) {
+        if (!byRow.has(c.r)) byRow.set(c.r, []);
+        byRow.get(c.r).push(c);
+      }
+      const rowsDesc = [...byRow.keys()].sort((a, b) => b - a);
+      spawnQueue = [];
+      for (const r of rowsDesc) {
+        const arr = byRow.get(r);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        spawnQueue.push(...arr);
+      }
+    } else {
+      const centerX = W / 2;
+      const centerY = 980;
+      spawnQueue = [...cubes].sort((a, b) => {
+        const da = Math.hypot((a.targetX + a.w / 2) - centerX, (a.targetY + a.h / 2) - centerY);
+        const db = Math.hypot((b.targetX + b.w / 2) - centerX, (b.targetY + b.h / 2) - centerY);
+        return (db + (Math.random() - 0.5) * 260) - (da + (Math.random() - 0.5) * 260);
+      });
+    }
+
+    let t = 0;
+    let idx = 0;
+    for (const w of SPAWN_WAVES) {
+      let remaining = w.count;
+      while (remaining > 0 && idx < spawnQueue.length) {
+        const take = Math.min(w.batchSize, remaining, spawnQueue.length - idx);
+        for (let b = 0; b < take; b++) {
+          spawnQueue[idx++].scheduledAt = (t + b * w.intraDelay) * cfg.tempo;
+        }
+        remaining -= take;
+        t += w.interval;
+      }
+    }
+    while (idx < spawnQueue.length) {
+      spawnQueue[idx++].scheduledAt = t * cfg.tempo;
+      t += 0.2;
+    }
+  }
+
+  function goToSplashScreen() {
+    buildCubes();
+    prepareSpawnQueue();
+    phase = 'waiting';
+    startBlend = 1;
+    transProgress = 0;
+    outroTime = 0;
+    outroProgress = 0;
+    forceRedirectThisRun = false;
+    spawnedCount = 0;
+    elapsedSpawn = 0;
+    camShake = 0;
+    particles = [];
+    hoveredPlay = false;
+    pressedPlay = false;
+    updateStatusText();
+  }
+
+  function showAllCubesPreview() {
+    buildCubes();
+    prepareSpawnQueue();
+    phase = 'preview';
+    startBlend = 0;
+    transProgress = 1;
+    outroTime = 0;
+    outroProgress = 0;
+    forceRedirectThisRun = false;
+    camShake = 0;
+    particles = [];
+    hoveredPlay = false;
+    pressedPlay = false;
+    for (const c of cubes) {
+      c.spawned = true;
+      c.settled = true;
+      c.x = c.targetX;
+      c.y = c.targetY;
+      c.z = 0;
+      c.vx = 0;
+      c.vy = 0;
+      c.vz = 0;
+      c.angle = 0;
+      c.vAngle = 0;
+      c.alpha = 1;
+      c.scaleX = 1;
+      c.scaleY = 1;
+    }
+    spawnedCount = cubes.length;
+    updateStatusText();
+  }
+
+  function startFromPlayButton(skipTransition = false, withRedirect = false) {
+    unlockAudio();
+    playStartChime();
+    buildCubes();
+    prepareSpawnQueue();
+    spawnedCount = 0;
+    elapsedSpawn = 0;
+    outroTime = 0;
+    outroProgress = 0;
+    forceRedirectThisRun = withRedirect;
+    particles = [];
+    hoveredPlay = false;
+    pressedPlay = false;
+    phase = 'running';
+
+    if (skipTransition || cfg.transitionDuration <= 0.05) {
+      transProgress = 1;
+      startBlend = 0;
+    } else {
+      transProgress = 0;
+      startBlend = 1;
+    }
+    updateStatusText();
+  }
+
+  function spawnParticles(x, y, count = 6, spread = 120) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * spread;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 70,
+        y: y + (Math.random() - 0.5) * 20,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 50,
+        size: 3 + Math.random() * 5,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+        color: Math.random() > 0.4 ? '#f0ca86' : '#a8844c'
+      });
+    }
+  }
+
+  function spawnCube(cube) {
+    cube.spawned = true;
+    cube.settled = false;
+    cube.impacts = 0;
+    spawnedCount++;
+    updateStatusText();
+
+    const g = cfg.gravity;
+
+    if (cfg.mode === 'cascade') {
+      const y0 = -cube.h - 20 - Math.random() * 40;
+      const vy0 = 150 + Math.random() * 140;
+      const dist = Math.max(100, cube.targetY - y0);
+      const estT = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * g * dist)) / g;
+
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const spinSpeed = dir * (2.6 + Math.random() * 2.2) * cfg.spinMul;
+      const impactTilt = cfg.spinMul > 0.05
+        ? (Math.random() > 0.5 ? 1 : -1) * (0.24 + Math.random() * 0.30) * Math.min(1.2, cfg.spinMul)
+        : 0;
+
+      cube.x = cube.targetX + (Math.random() - 0.5) * 24;
+      cube.y = y0;
+      cube.vx = (Math.random() - 0.5) * 55;
+      cube.vy = vy0;
+      cube.angle = impactTilt - spinSpeed * estT;
+      cube.vAngle = spinSpeed;
+      cube.scaleX = 1;
+      cube.scaleY = 1;
+      cube.z = 0;
+      cube.alpha = 1;
+    } else {
+      const gz = 2.5 * (g / 2200);
+      const z0 = 1.3 + Math.random() * 0.25;
+      const vz0 = -0.15 * (g / 2200);
+      const estT = (vz0 + Math.sqrt(vz0 * vz0 + 2 * gz * z0)) / gz;
+
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const spinSpeed = dir * (2.8 + Math.random() * 2.4) * cfg.spinMul;
+      const impactTilt = cfg.spinMul > 0.05
+        ? (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.32) * Math.min(1.2, cfg.spinMul)
+        : 0;
+
+      const cx = W / 2, cy = H / 2;
+      const dx = (cube.targetX + cube.w / 2) - cx;
+      const dy = (cube.targetY + cube.h / 2) - cy;
+      cube.x = cube.targetX + dx * 0.08 + (Math.random() - 0.5) * 45;
+      cube.y = cube.targetY + dy * 0.08 + (Math.random() - 0.5) * 45;
+      cube.vx = 0;
+      cube.vy = 0;
+      cube.z = z0;
+      cube.vz = vz0;
+      cube.angle = impactTilt - spinSpeed * estT;
+      cube.vAngle = spinSpeed;
+      cube.alpha = 0;
+    }
+  }
+
+  function propagateImpact(cube, impactStrength) {
+    if (cfg.pushMul <= 0.01) return;
+    const norm = Math.min(1, impactStrength / 1100) * cfg.pushMul;
+    camShake = Math.min(8, camShake + norm * 1.8);
+
+    if (cfg.mode === 'cascade') {
+      for (let d = 1; d <= 3; d++) {
+        const below = cubeMap.get(`cube_${cube.r + d}_${cube.c}`);
+        if (below && below.spawned) {
+          const factor = 1 / (d * 1.5);
+          below.vy += impactStrength * 0.18 * factor * cfg.pushMul;
+          below.scaleY = Math.max(0.90, below.scaleY - 0.04 * factor);
+          below.scaleX = Math.min(1.08, below.scaleX + 0.03 * factor);
+        }
+      }
+      const left = cubeMap.get(`cube_${cube.r}_${cube.c - 1}`);
+      const right = cubeMap.get(`cube_${cube.r}_${cube.c + 1}`);
+      const sideKick = 125 * norm;
+      if (left && left.spawned) {
+        left.vx -= sideKick;
+        left.vAngle -= 0.45 * norm;
+      }
+      if (right && right.spawned) {
+        right.vx += sideKick;
+        right.vAngle += 0.45 * norm;
+      }
+    } else {
+      const cx = cube.targetX + cube.w / 2;
+      const cy = cube.targetY + cube.h / 2;
+      for (const other of cubes) {
+        if (other === cube || !other.spawned || other.z > 0.15) continue;
+        const ox = other.x + other.w / 2;
+        const oy = other.y + other.h / 2;
+        const dx = ox - cx;
+        const dy = oy - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 10 && dist < 275) {
+          const push = (1 - dist / 275) * 210 * norm;
+          other.vx += (dx / dist) * push;
+          other.vy += (dy / dist) * push;
+          other.vAngle += (Math.random() - 0.5) * 1.2 * norm;
+        }
+      }
+    }
+  }
+
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function update(dt) {
+    if (toastTimer > 0) toastTimer = Math.max(0, toastTimer - dt);
+    camShake *= Math.pow(0.001, dt);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 450 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (phase === 'waiting') {
+      startBlend = 1;
+      return;
+    }
+
+    if (phase === 'done') {
+      doneHoldTimer += dt;
+      if (doneHoldTimer >= 1.2 && !cfg.autoRedirect && !forceRedirectThisRun) {
+        goToSplashScreen();
+      }
+      return;
+    }
+
+    if (phase === 'running') {
+      if (startBlend > 0) {
+        transProgress = Math.min(1, transProgress + dt / Math.max(0.05, cfg.transitionDuration));
+        startBlend = 1 - easeOutCubic(transProgress);
+        if (transProgress >= 1) startBlend = 0;
+      }
+
+      const canSpawn = cfg.transitionDuration <= 0.05 || transProgress >= 0.25;
+      if (canSpawn) {
+        elapsedSpawn += dt;
+        for (let i = 0; i < spawnQueue.length; i++) {
+          const c = spawnQueue[i];
+          if (c.spawned) continue;
+          if (elapsedSpawn < c.scheduledAt) break;
+
+          if (cfg.mode === 'cascade' && c.r < 13) {
+            const below = cubeMap.get(`cube_${c.r + 1}_${c.c}`);
+            if (below && (!below.spawned || below.y < 15)) {
+              continue;
+            }
+          }
+          spawnCube(c);
+        }
+      }
+    }
+
+    const g = cfg.gravity;
+    const gz = 2.5 * (g / 2200);
+    let allSettled = spawnedCount >= cubes.length;
+
+    for (const c of cubes) {
+      if (!c.spawned) {
+        allSettled = false;
+        continue;
+      }
+
+      if (cfg.mode === 'cascade') {
+        if (!c.settled) {
+          allSettled = false;
+          c.vy += g * dt;
+          c.y += c.vy * dt;
+          c.x += c.vx * dt;
+
+          c.vx += ((c.targetX - c.x) * 140 - c.vx * 12) * dt;
+          c.x = Math.max(54, Math.min(W - 54 - c.w, c.x));
+
+          if (c.impacts === 0) {
+            c.angle += c.vAngle * dt;
+          } else {
+            c.vAngle += (-c.angle * 170 - c.vAngle * 9.5) * dt;
+            c.angle += c.vAngle * dt;
+          }
+
+          const below = c.r < 13 ? cubeMap.get(`cube_${c.r + 1}_${c.c}`) : null;
+          let floorY = c.targetY;
+          if (below && below.spawned && below.y < c.targetY + c.h + 3) {
+            floorY = Math.min(c.targetY, below.y - c.h - 3);
+          }
+
+          if (c.y >= floorY) {
+            const impactSpeed = Math.abs(c.vy);
+            c.y = floorY;
+
+            if (impactSpeed > 180 && c.impacts < 3) {
+              c.vy = -impactSpeed * cfg.bounce;
+              c.impacts++;
+              c.scaleX = 1.07;
+              c.scaleY = 0.92;
+
+              if (c.impacts === 1) {
+                c.vAngle = -c.vAngle * 0.35 - c.angle * 3.5;
+                spawnParticles(c.x + c.w / 2, c.y + c.h, 6);
+                playTap(impactSpeed / 1200, (13 - c.r) * 0.15);
+              } else {
+                playTap(0.22, (13 - c.r) * 0.15);
+              }
+              propagateImpact(c, impactSpeed);
+            } else if (Math.abs(c.y - c.targetY) < 10 && (!below || below.settled)) {
+              c.settled = true;
+            } else {
+              c.vy = 0;
+              if (below && !below.settled) {
+                below.vy += impactSpeed * 0.35;
+              }
+            }
+          }
+        } else {
+          c.vy += ((c.targetY - c.y) * 240 - c.vy * 16) * dt;
+          c.vx += ((c.targetX - c.x) * 240 - c.vx * 16) * dt;
+          c.vAngle += (-c.angle * 220 - c.vAngle * 14) * dt;
+          c.y += c.vy * dt;
+          c.x += c.vx * dt;
+          c.angle += c.vAngle * dt;
+        }
+      } else {
+        c.alpha = Math.min(1, c.alpha + dt * 5.5);
+        if (!c.settled) {
+          allSettled = false;
+          c.vz -= gz * dt;
+          c.z += c.vz * dt;
+
+          c.vx += ((c.targetX - c.x) * 75 - c.vx * 9) * dt;
+          c.vy += ((c.targetY - c.y) * 75 - c.vy * 9) * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+
+          if (c.impacts === 0) {
+            c.angle += c.vAngle * dt;
+          } else {
+            c.vAngle += (-c.angle * 160 - c.vAngle * 9.5) * dt;
+            c.angle += c.vAngle * dt;
+          }
+
+          if (c.z <= 0) {
+            const imp = Math.abs(c.vz);
+            c.z = 0;
+            if (imp > 0.45 && c.impacts < 3) {
+              c.vz = imp * (cfg.bounce + 0.04);
+              c.impacts++;
+              c.scaleX = 1.08;
+              c.scaleY = 0.92;
+              if (c.impacts === 1) {
+                c.vAngle = -c.vAngle * 0.35 - c.angle * 3.5;
+                spawnParticles(c.x + c.w / 2, c.y + c.h / 2, 7, 170);
+                playTap(imp / 2.2, Math.random() * 2);
+              } else {
+                playTap(0.2, Math.random() * 2);
+              }
+              propagateImpact(c, imp * 520);
+            } else {
+              c.vz = 0;
+              c.settled = true;
+            }
+          }
+        } else {
+          c.vx += ((c.targetX - c.x) * 200 - c.vx * 14) * dt;
+          c.vy += ((c.targetY - c.y) * 200 - c.vy * 14) * dt;
+          c.vAngle += (-c.angle * 200 - c.vAngle * 14) * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.angle += c.vAngle * dt;
+        }
+      }
+
+      c.scaleX += (1 - c.scaleX) * Math.min(1, dt * 15);
+      c.scaleY += (1 - c.scaleY) * Math.min(1, dt * 15);
+    }
+
+    if (phase === 'running' && startBlend === 0 && allSettled) {
+      const maxSpeed = cubes.reduce((m, c) => Math.max(m, Math.abs(c.vy), Math.abs(c.vx)), 0);
+      if (maxSpeed < 18) {
+        phase = 'outro';
+        outroTime = 0;
+        outroProgress = 0;
+        updateStatusText();
+      }
+    }
+
+    if (phase === 'outro') {
+      outroTime += dt;
+      if (outroTime >= cfg.outroPause) {
+        const raw = Math.min(1, (outroTime - cfg.outroPause) / Math.max(0.2, cfg.outroDuration));
+        outroProgress = easeInOutCubic(raw);
+        if (raw >= 1) {
+          phase = 'done';
+          doneHoldTimer = 0;
+          updateStatusText();
+          if (cfg.autoRedirect || forceRedirectThisRun) {
+            window.location.href = '../earth/index.html';
+          }
+        }
+      }
+    }
+  }
+
+  // === ОТРИСОВКА ===
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawStartPlayButton() {
+    if (phase !== 'waiting' && !(phase === 'running' && transProgress < 0.6)) return;
+
+    let fadeOut = 1;
+    let extraScale = 1;
+    if (phase === 'running') {
+      const k = Math.min(1, transProgress / 0.6);
+      fadeOut = 1 - easeOutCubic(k);
+      extraScale = 1 + easeOutCubic(k) * 0.28;
+    }
+
+    const alpha = cfg.playBtnAlpha * fadeOut;
+    if (alpha <= 0.01) return;
+
+    const now = performance.now();
+    const pulseWave = cfg.playPulse > 0 ? Math.sin(now * 0.0038 * cfg.playPulse) : 0;
+    const pulseScale = 1 + pulseWave * 0.045;
+    const hoverScale = pressedPlay ? 0.90 : (hoveredPlay ? 1.07 : 1.0);
+    const totalScale = pulseScale * hoverScale * extraScale;
+
+    const cx = W / 2;
+    const cy = cfg.playBtnY;
+    const R = cfg.playBtnSize / 2;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(totalScale, totalScale);
+
+    const halo = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.9);
+    halo.addColorStop(0, hoveredPlay ? 'rgba(255, 220, 145, 0.28)' : 'rgba(255, 212, 130, 0.16)');
+    halo.addColorStop(1, 'rgba(255, 212, 130, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (cfg.playPulse > 0 && phase === 'waiting') {
+      const ringT = ((now * 0.00055 * cfg.playPulse) % 1);
+      ctx.save();
+      ctx.globalAlpha = alpha * (1 - ringT) * 0.38;
+      ctx.strokeStyle = '#ffd994';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * (1.02 + ringT * 0.45), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (cfg.playBtnStyle === 'embossed') {
+      ctx.fillStyle = 'rgba(10, 12, 20, 0.55)';
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 1.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      const diskGrad = ctx.createLinearGradient(-R, -R, R, R);
+      diskGrad.addColorStop(0, '#c89457');
+      diskGrad.addColorStop(0.5, '#a46e36');
+      diskGrad.addColorStop(1, '#794b21');
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = diskGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.94, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = hoveredPlay ? 'rgba(255, 238, 195, 0.85)' : 'rgba(255, 224, 165, 0.55)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.92, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (cfg.playBtnStyle === 'gold') {
+      const diskGrad = ctx.createLinearGradient(-R, -R, R, R);
+      diskGrad.addColorStop(0, '#ffe39b');
+      diskGrad.addColorStop(0.55, '#d69741');
+      diskGrad.addColorStop(1, '#995e1a');
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = diskGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = '#fff3cf';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const triR = cfg.playBtnStyle === 'minimal' ? R * 0.72 : R * 0.44;
+    const shiftX = triR * 0.16;
+
+    ctx.save();
+    ctx.translate(shiftX, 0);
+    ctx.beginPath();
+    ctx.moveTo(triR, 0);
+    ctx.lineTo(-triR * 0.72, -triR * 0.88);
+    ctx.lineTo(-triR * 0.72, triR * 0.88);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+
+    if (cfg.playBtnStyle === 'gold') {
+      ctx.fillStyle = '#3a2008';
+      ctx.strokeStyle = '#3a2008';
+      ctx.stroke();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.35)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
+      ctx.fillStyle = '#fff1d2';
+      ctx.strokeStyle = '#fff1d2';
+      ctx.stroke();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    if (camShake > 0.1) {
+      ctx.translate((Math.random() - 0.5) * camShake, (Math.random() - 0.5) * camShake);
+    }
+
+    // Базовое ночное небо earth/index.html (#040914)
+    ctx.fillStyle = '#040914';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Тонированная подложка back.png
+    const bgVis = (phase === 'outro' || phase === 'done') ? Math.max(0, 1 - outroProgress * 1.15) : 1;
+    if (bgVis > 0.01) {
+      const bgImg = processedBg || (bgLayer ? images.get(bgLayer.file) : null);
+      const bgZoom = 1 + (cfg.startZoom - 1) * startBlend;
+      const bgOffY = cfg.startOffsetY * startBlend;
+
+      ctx.save();
+      ctx.globalAlpha = bgVis;
+      ctx.translate(W / 2, H / 2 + bgOffY);
+      ctx.scale(bgZoom, bgZoom);
+      ctx.translate(-W / 2, -H / 2);
+      if (bgImg) {
+        ctx.drawImage(bgImg, bgLayer.x, bgLayer.y, bgLayer.width, bgLayer.height);
+      } else {
+        ctx.fillStyle = '#14233b';
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    // Дополнительная дымка до нажатия Play
+    if (startBlend > 0.005) {
+      if (cfg.tintAlpha > 0.005) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = hexToRgba(cfg.tintColor, cfg.tintAlpha * startBlend);
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+      if (cfg.darkness > 0.005) {
+        ctx.fillStyle = `rgba(6, 10, 20, ${cfg.darkness * startBlend})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (cfg.vignette > 0.005) {
+        const vig = ctx.createRadialGradient(W / 2, 1120, 260, W / 2, 1200, 1450);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(4, 8, 18, ${cfg.vignette * startBlend})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    drawStartPlayButton();
+
+    // Звёзды и золотые пылинки появляются при уходе в ночь earth/index.html
+    if (outroProgress > 0.01 || phase === 'done') {
+      const sec = performance.now() * 0.001;
+      const starOp = phase === 'done' ? 1 : outroProgress;
+      for (const s of outroStars) {
+        const tw = 0.35 + 0.65 * Math.sin(sec * s.speed + s.phase);
+        ctx.fillStyle = `rgba(240, 245, 255, ${(tw * starOp * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const d of outroDust) {
+        const dy = ((d.y + sec * d.vy) % H + H) % H;
+        const a = (0.25 + 0.5 * Math.sin(sec * 1.8 + d.phase)) * starOp * 0.7;
+        const grad = ctx.createRadialGradient(d.x, dy, 0, d.x, dy, d.r * 2.8);
+        grad.addColorStop(0, `rgba(255, 232, 170, ${Math.max(0, a).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255, 195, 90, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(d.x, dy, d.r * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. Кубики
+    const drawOrder = cubes.filter(c => c.spawned && c.alpha > 0.01).sort((a, b) => {
+      const aAir = (!a.settled || a.z > 0.02) ? 1 : 0;
+      const bAir = (!b.settled || b.z > 0.02) ? 1 : 0;
+      if (aAir !== bAir) return aAir - bAir;
+      if (aAir && bAir) return a.z - b.z;
+      return a.zIndex - b.zIndex;
+    });
+
+    for (const c of drawOrder) {
+      const srcImg = processedTextures.get(c.name) || images.get(c.file);
+      const zScale = 1 + c.z * 0.72;
+      let sx = c.scaleX * zScale;
+      let sy = c.scaleY * zScale;
+      let cx = c.x + c.w / 2;
+      let cy = c.y + c.h / 2;
+      let angle = c.angle;
+      let alpha = c.alpha;
+      let nightVeil = 0;
+
+      if (phase === 'outro' && outroProgress > 0) {
+        if (cfg.outroStyle === 'nightWave') {
+          // Волна ночи сверху вниз: кубики темнеют в сапфир #040914 и растворяются
+          const rowNorm = (c.r - 2) / 11; // верх (r=2) -> 0, низ (r=13) -> 1
+          const localT = Math.max(0, Math.min(1, (outroProgress - rowNorm * 0.35) / 0.65));
+          nightVeil = Math.min(1, localT * 1.4);
+          sx *= (1 - localT * 0.08);
+          sy *= (1 - localT * 0.08);
+          alpha *= (1 - Math.max(0, (localT - 0.25) / 0.75));
+        } else if (cfg.outroStyle === 'scatter') {
+          const delayWave = (13 - c.r) / 11 * 0.25 + c.outroSeed * 0.2;
+          const localT = Math.max(0, Math.min(1, (outroProgress - delayWave * 0.45) / 0.65));
+          const dx = cx - W / 2;
+          const dy = cy - H / 2;
+          cx += dx * localT * 1.45;
+          cy += dy * localT * 1.45;
+          sx *= (1 - localT * 0.45);
+          sy *= (1 - localT * 0.45);
+          angle += (c.outroSeed - 0.5) * 1.4 * localT;
+          alpha *= (1 - localT);
+        } else {
+          // eclipse
+          const delayWave = (13 - c.r) / 11 * 0.22 + c.outroSeed * 0.22;
+          const localT = Math.max(0, Math.min(1, (outroProgress - delayWave * 0.4) / 0.65));
+          nightVeil = Math.min(0.85, localT * 1.2);
+          sx *= (1 - localT * 0.10);
+          sy *= (1 - localT * 0.10);
+          alpha *= (1 - localT);
+        }
+      } else if (phase === 'done') {
+        alpha = 0;
+      }
+
+      if (alpha <= 0.008) continue;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      const shadowDist = c.z * 65 + (!c.settled && cfg.mode === 'cascade' ? 14 : 0);
+      if (shadowDist > 1) {
+        ctx.fillStyle = `rgba(4, 8, 18, ${Math.min(0.5, 0.2 + (1 - Math.min(1, c.z)) * 0.12)})`;
+        roundRect(
+          ctx,
+          (-c.w * sx) / 2 + shadowDist * 0.35,
+          (-c.h * sy) / 2 + shadowDist * 0.65,
+          c.w * sx,
+          c.h * sy,
+          14
+        );
+        ctx.fill();
+      }
+
+      ctx.scale(sx, sy);
+
+      if (srcImg) {
+        ctx.drawImage(srcImg, -c.w / 2, -c.h / 2, c.w, c.h);
+      } else {
+        ctx.fillStyle = '#243c5e';
+        roundRect(ctx, -c.w / 2, -c.h / 2, c.w, c.h, 12);
+        ctx.fill();
+      }
+
+      if (nightVeil > 0.01) {
+        ctx.fillStyle = `rgba(4, 9, 20, ${nightVeil})`;
+        roundRect(ctx, -c.w / 2 + 2, -c.h / 2 + 2, c.w - 4, c.h - 4, 12);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // 3. Пыль
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife) * 0.8;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Индикатор загрузки
+    if (phase === 'running' && cfg.showLoadingPill) {
+      const pct = Math.round((spawnedCount / Math.max(1, cubes.length)) * 100);
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 16, 32, 0.78)';
+      roundRect(ctx, W / 2 - 140, H - 110, 280, 52, 26);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(243, 212, 155, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#f3d49b';
+      ctx.font = '700 22px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`ЗАГРУЗКА ${pct}%`, W / 2, H - 84);
+      ctx.restore();
+    }
+
+    // 5. Тост
+    if (toastTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, toastTimer * 2);
+      ctx.fillStyle = 'rgba(12, 20, 36, 0.94)';
+      roundRect(ctx, W / 2 - 260, H / 2 - 60, 520, 120, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd87a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#fff3d6';
+      ctx.font = '800 32px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(toastText, W / 2, H / 2);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // === ВЗАИМОДЕЙСТВИЕ ===
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (W / rect.width),
+      y: (e.clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  function isOverStartPlay(px, py) {
+    const hitR = (cfg.playBtnSize / 2) * 1.4;
+    return Math.hypot(px - W / 2, py - cfg.playBtnY) <= hitR;
+  }
+
+  function findCubeAt(px, py) {
+    for (let i = cubes.length - 1; i >= 0; i--) {
+      const c = cubes[i];
+      if (!c.spawned) continue;
+      if (px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = getCanvasPos(e);
+    if (phase === 'waiting') {
+      hoveredPlay = isOverStartPlay(pos.x, pos.y);
+      canvas.style.cursor = hoveredPlay ? 'pointer' : 'default';
+    } else {
+      hoveredPlay = false;
+      canvas.style.cursor = 'default';
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    const pos = getCanvasPos(e);
+
+    if (phase === 'waiting') {
+      if (isOverStartPlay(pos.x, pos.y)) {
+        pressedPlay = true;
+      }
+      return;
+    }
+
+    const hit = findCubeAt(pos.x, pos.y);
+    if (hit && hit.settled && (phase === 'preview' || phase === 'running')) {
+      hit.vy += 180;
+      hit.vAngle += (Math.random() - 0.5) * 2.5;
+      hit.scaleX = 0.94;
+      hit.scaleY = 0.94;
+      propagateImpact(hit, 450);
+      playTap(0.4, 1);
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    const pos = getCanvasPos(e);
+    if (pressedPlay) {
+      const ok = phase === 'waiting' && isOverStartPlay(pos.x, pos.y);
+      pressedPlay = false;
+      if (ok) startFromPlayButton(false, cfg.autoRedirect);
+    }
+  });
+
+  window.addEventListener('pointercancel', () => { pressedPlay = false; });
+
+  window.addEventListener('keydown', (e) => {
+    if (phase === 'waiting' && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      startFromPlayButton(false, cfg.autoRedirect);
+    }
+  });
+
+  // === СВЯЗЫВАНИЕ РЕДАКТОРА ===
+  const editorPanel = document.getElementById('editorPanel');
+  const btnToggleEditor = document.getElementById('btnToggleEditor');
+  const btnSaveJs = document.getElementById('btnSaveJs');
+  const btnShowSplash = document.getElementById('btnShowSplash');
+  const btnShowCubes = document.getElementById('btnShowCubes');
+  const btnTestRun = document.getElementById('btnTestRun');
+  const btnTestEarth = document.getElementById('btnTestEarth');
+  const btnModeCascade = document.getElementById('btnModeCascade');
+  const btnModeZdrop = document.getElementById('btnModeZdrop');
+  const btnSound = document.getElementById('btnSound');
+  const btnResetCfg = document.getElementById('btnResetCfg');
+  const btnCopyCfg = document.getElementById('btnCopyCfg');
+  const btnLoadCfg = document.getElementById('btnLoadCfg');
+  const inLoadCfg = document.getElementById('inLoadCfg');
+  const btnShufflePalette = document.getElementById('btnShufflePalette');
+  const themeListEl = document.getElementById('themeList');
+
+  // Вкладки
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Карточки готовых тем
+  function renderThemeCards() {
+    themeListEl.innerHTML = '';
+    for (const [key, t] of Object.entries(SCENE_THEMES)) {
+      const card = document.createElement('button');
+      card.className = 'theme-card' + (cfg.sceneTheme === key ? ' active' : '');
+      const s = t.settings;
+
+      const info = document.createElement('div');
+      info.className = 'theme-info';
+      info.innerHTML = `<div class="theme-name">${t.name}</div><div class="theme-desc">${t.desc}</div>`;
+
+      const dots = document.createElement('div');
+      dots.className = 'theme-dots';
+      const dotColors = [s.bgTintColor, s.paletteColors[0], s.paletteColors[2]];
+      for (const col of dotColors) {
+        const d = document.createElement('span');
+        d.className = 'theme-dot';
+        d.style.background = col;
+        dots.appendChild(d);
+      }
+
+      card.appendChild(info);
+      card.appendChild(dots);
+
+      card.onclick = () => {
+        cfg.sceneTheme = key;
+        Object.assign(cfg, {
+          ...s,
+          paletteColors: [...s.paletteColors]
+        });
+        saveCfg();
+        rebuildBgTexture();
+        rebuildAllCubeTextures();
+        syncEditorUI();
+        renderThemeCards();
+        // Если смотрим стартовый экран — остаёмся на нём (или переключи на "Все кубики" для оценки плиток)
+      };
+
+      themeListEl.appendChild(card);
+    }
+  }
+
+  btnToggleEditor.onclick = () => {
+    const collapsed = editorPanel.classList.toggle('collapsed');
+    btnToggleEditor.textContent = collapsed ? '⚙ Редактор' : '⚙ Скрыть';
+  };
+
+  btnShowSplash.onclick = () => goToSplashScreen();
+  btnShowCubes.onclick = () => showAllCubesPreview();
+  btnTestRun.onclick = () => startFromPlayButton(false, cfg.autoRedirect);
+  btnTestEarth.onclick = () => startFromPlayButton(false, true);
+
+  btnSaveJs.onclick = () => {
+    const jsText = `// Настройки стартовой заставки Xu Ni Games (автозагрузка)\nwindow.START_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([jsText], { type: 'application/javascript' }));
+    a.download = 'start_config.js';
+    a.click();
+    toastText = '✓ Положи start_config.js в папку start!';
+    toastTimer = 2.4;
+  };
+
+  btnLoadCfg.onclick = () => inLoadCfg.click();
+  inLoadCfg.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      try {
+        let text = ev.target.result.trim();
+        text = text.replace(/^[\s\S]*?window\.START_CONFIG\s*=\s*/, '').replace(/;\s*$/, '');
+        const parsed = JSON.parse(text);
+        cfg = { ...cloneDefaults(), ...parsed };
+        if (!Array.isArray(cfg.paletteColors) || cfg.paletteColors.length !== 5) {
+          cfg.paletteColors = [...DEFAULT_CFG.paletteColors];
+        }
+        saveCfg();
+        rebuildBgTexture();
+        rebuildAllCubeTextures();
+        syncEditorUI();
+        renderThemeCards();
+        toastText = '✓ Конфиг загружен!';
+        toastTimer = 1.6;
+      } catch (_) {
+        toastText = 'Ошибка чтения файла';
+        toastTimer = 1.8;
+      }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  const FORMATTERS = {
+    startZoom: v => v.toFixed(2) + 'x',
+    startOffsetY: v => (v > 0 ? '+' : '') + v + ' px',
+    darkness: v => Math.round(v * 100) + '%',
+    vignette: v => Math.round(v * 100) + '%',
+    bgTintBlend: v => Math.round(v * 100) + '%',
+    bgBright: v => Math.round(v * 100) + '%',
+    bgContrast: v => Math.round(v * 100) + '%',
+    bgSat: v => Math.round(v * 100) + '%',
+    playBtnY: v => v + ' px',
+    playBtnSize: v => v + ' px',
+    paletteBlend: v => Math.round(v * 100) + '%',
+    cubeSat: v => Math.round(v * 100) + '%',
+    cubeBright: v => Math.round(v * 100) + '%',
+    cubeContrast: v => Math.round(v * 100) + '%',
+    gravity: v => v + '',
+    spinMul: v => v.toFixed(1) + 'x',
+    bounce: v => v.toFixed(2),
+    pushMul: v => v.toFixed(1) + 'x',
+    tempo: v => v.toFixed(2) + 'x',
+    outroPause: v => v.toFixed(2) + ' сек',
+    outroDuration: v => v.toFixed(2) + ' сек',
+    volume: v => Math.round(v * 100) + '%'
+  };
+
+  function syncEditorUI() {
+    for (const key of Object.keys(cfg)) {
+      const el = document.getElementById('cfg_' + key);
+      if (el) {
+        if (el.type === 'checkbox') el.checked = !!cfg[key];
+        else el.value = cfg[key];
+      }
+      const valEl = document.getElementById('val_' + key);
+      if (valEl && FORMATTERS[key]) valEl.textContent = FORMATTERS[key](cfg[key]);
+    }
+    for (let i = 0; i < 5; i++) {
+      const sw = document.getElementById('palColor_' + i);
+      if (sw) sw.value = cfg.paletteColors[i];
+    }
+    btnModeCascade.classList.toggle('active', cfg.mode === 'cascade');
+    btnModeZdrop.classList.toggle('active', cfg.mode === 'zdrop');
+    btnSound.classList.toggle('active', cfg.soundEnabled);
+    btnSound.textContent = cfg.soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+  }
+
+  document.querySelectorAll('[id^="cfg_"]').forEach(el => {
+    const key = el.id.replace('cfg_', '');
+    const eventName = (el.tagName === 'SELECT' || el.type === 'checkbox') ? 'change' : 'input';
+    el.addEventListener(eventName, () => {
+      let val = el.type === 'checkbox' ? el.checked : el.value;
+      if (el.type === 'range') val = parseFloat(val);
+      cfg[key] = val;
+
+      if (el.dataset.preview === 'bg' || el.dataset.preview === 'cubes') {
+        cfg.sceneTheme = 'custom';
+        renderThemeCards();
+      }
+
+      saveCfg();
+      syncEditorUI();
+
+      if (el.dataset.preview === 'bg') {
+        rebuildBgTexture();
+      } else if (el.dataset.preview === 'cubes') {
+        rebuildAllCubeTextures();
+        if (phase === 'waiting') showAllCubesPreview();
+      } else if (el.dataset.preview === 'splash' && phase !== 'waiting') {
+        goToSplashScreen();
+      }
+    });
+  });
+
+  for (let i = 0; i < 5; i++) {
+    const sw = document.getElementById('palColor_' + i);
+    sw.addEventListener('input', () => {
+      cfg.paletteColors[i] = sw.value;
+      cfg.sceneTheme = 'custom';
+      if (cfg.paletteBlend < 0.05) cfg.paletteBlend = 0.82;
+      saveCfg();
+      syncEditorUI();
+      renderThemeCards();
+      rebuildAllCubeTextures();
+      if (phase === 'waiting') showAllCubesPreview();
+    });
+  }
+
+  btnShufflePalette.onclick = () => {
+    cfg.paletteSeed = (cfg.paletteSeed || 1) + 1;
+    if (cfg.paletteBlend < 0.05) cfg.paletteBlend = 0.82;
+    saveCfg();
+    syncEditorUI();
+    rebuildAllCubeTextures();
+    if (phase === 'waiting') showAllCubesPreview();
+  };
+
+  btnModeCascade.onclick = () => {
+    cfg.mode = 'cascade';
+    saveCfg();
+    syncEditorUI();
+    startFromPlayButton(true, false);
+  };
+  btnModeZdrop.onclick = () => {
+    cfg.mode = 'zdrop';
+    saveCfg();
+    syncEditorUI();
+    startFromPlayButton(true, false);
+  };
+  btnSound.onclick = () => {
+    cfg.soundEnabled = !cfg.soundEnabled;
+    saveCfg();
+    syncEditorUI();
+    unlockAudio();
+  };
+
+  btnResetCfg.onclick = () => {
+    cfg = cloneDefaults();
+    saveCfg();
+    rebuildBgTexture();
+    rebuildAllCubeTextures();
+    syncEditorUI();
+    renderThemeCards();
+    goToSplashScreen();
+  };
+
+  btnCopyCfg.onclick = async () => {
+    const text = JSON.stringify(cfg, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      toastText = 'JSON скопирован!';
+      toastTimer = 1.4;
+    } catch (_) {
+      window.prompt('Скопируй конфиг:', text);
+    }
+  };
+
+  renderThemeCards();
+  syncEditorUI();
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.033, (now - lastTime) / 1000));
+    lastTime = now;
+    if (bgReady) {
+      update(dt);
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  async function init() {
+    initAudio();
+    sceneData = await loadSceneJson();
+    buildCubes();
+    buildPaletteGrid();
+    if (bgLayer) {
+      await loadImage(bgLayer.file);
+      rebuildBgTexture();
+    }
+    bgReady = true;
+    goToSplashScreen();
+    requestAnimationFrame(loop);
+
+    await Promise.all(cubes.map(c => loadImage(c.file).then(() => rebuildCubeTexture(c))));
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
