@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — День 6 (Животные и Человек)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="../../bg_music.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+      -webkit-user-drag: none;
+      font-variant-numeric: lining-nums;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040811;
+      overflow: hidden;
+      font-family: 'Lora', Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: #050a14;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
+      flex-shrink: 0;
+    }
+
+    /* Мир диорамы с наездом камеры при победе */
+    #camera-world {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: 540px 430px;
+      transition: transform 1.65s cubic-bezier(0.25, 0.85, 0.25, 1);
+      will-change: transform;
+      pointer-events: none;
+    }
+    #camera-world.zoom-eden {
+      transform: scale(1.24);
+    }
+
+    .world-layer {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, opacity, filter;
+    }
+
+    /* Пивоты от корней для всех отдельных слоёв травы и кустов */
+    .foliage-sway { transform-origin: 50% 94%; }
+
+    /* Адам и Ева скрыты до победы */
+    #adam, #eve { opacity: 0; transform-origin: 50% 92%; }
+
+    /* Эффекты водопада, лучей солнца и столба света появления Адама и Евы */
+    #waterfall-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #sun-rays-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 46;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    #eden-fx-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 46;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    #frame-6 {
+      position: absolute;
+      left: 0; top: 0; width: 1080px; height: 2400px;
+      z-index: 47;
+      pointer-events: none;
+    }
+
+    #fx-sparks {
+      position: absolute;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+    }
+
+    /* Интерфейс */
+    .ui-element { position: absolute; transition: opacity 0.65s ease, transform 0.65s ease; }
+    #stage.ui-hidden .ui-element { opacity: 0 !important; pointer-events: none !important; transform: translateY(35px); }
+
+    .icon-btn { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.65s ease; }
+    .icon-btn:hover { filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 210, 120, 0.45)); }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn img { width: 100%; height: 100%; display: block; }
+
+    /* Музыка с замком до победы */
+    #btn-music { left: 773px; top: 23px; width: 176px; height: 177px; z-index: 62; }
+    #btn-music.locked { cursor: not-allowed; }
+    #btn-music.locked img { filter: grayscale(0.65) brightness(0.68); opacity: 0.72; }
+    #btn-music.locked:hover { filter: none; }
+    #btn-music.locked:active { transform: scale(0.97); }
+    .music-lock-badge {
+      position: absolute; right: 16px; bottom: 22px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #142138; border: 3px solid #d4a65a;
+      display: none; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+    #btn-music.locked .music-lock-badge { display: flex; }
+
+    /* Заголовок */
+    #title-wrap {
+      left: 271px; top: 37px; width: 502px; height: 121px; z-index: 58;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    #title-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #title-text {
+      position: relative; z-index: 1; color: #f4ead5;
+      font-size: 30px; font-weight: 700; letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      margin-top: -4px;
+    }
+
+    /* Кнопка Ключа (по центру над доской) */
+    #btn-key {
+      left: 450px; top: 1088px; width: 162px; height: 166px; z-index: 63; cursor: pointer;
+    }
+    #btn-key.tut-pulse { animation: keyBtnPulse 1.35s ease-in-out infinite; }
+    @keyframes keyBtnPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255, 212, 110, 0.55)); }
+      50%      { transform: scale(1.1); filter: drop-shadow(0 0 28px rgba(255, 226, 130, 1)); }
+    }
+    #btn-key.key-open {
+      transform: scale(1.06) rotate(-10deg);
+      filter: drop-shadow(0 0 24px rgba(255, 218, 120, 0.95));
+    }
+
+    /* Затемнение и окно Ключа */
+    #key-backdrop {
+      position: absolute; inset: 0; z-index: 82;
+      background: rgba(5, 10, 20, 0.58); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    #key-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    #key-modal {
+      left: 15px; top: 760px; width: 1061px; height: 478px; z-index: 84;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 46px 134px 62px 126px;
+      transform-origin: 530px 440px;
+      opacity: 0; transform: scale(0.24) translateY(90px);
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.32s ease;
+      cursor: pointer;
+    }
+    #key-modal.open { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+    #key-modal img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; filter: drop-shadow(0 28px 60px rgba(0, 0, 0, 0.85)); }
+    #key-content { position: relative; z-index: 1; text-align: center; }
+    #key-label { font-size: 32px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase; color: #6b3b1e; margin-bottom: 10px; }
+    #key-verse { font-size: 33px; line-height: 1.3; font-weight: 700; color: #182233; }
+    #key-close-hint { font-size: 22px; margin-top: 12px; color: #7a4b2a; font-weight: 700; opacity: 0.82; }
+
+    /* Доска, лоток, глифы и слоты */
+    #desk-bg    { left: 30px; top: 1229px; width: 1031px; height: 393px; z-index: 50; pointer-events: none; }
+    #stone-tray { left: 30px; top: 1622px; width: 1031px; height: 425px; z-index: 48; pointer-events: none; }
+
+    #glifs-img { left: 76px; top: 1261px; width: 902px; height: 141px; z-index: 76; pointer-events: none; }
+    .glif-hit {
+      position: absolute; top: 1261px; height: 141px; z-index: 77; cursor: pointer;
+      border-radius: 16px; transition: background 0.2s ease;
+    }
+    .glif-hit:hover { background: rgba(255, 215, 130, 0.14); }
+
+    .slot {
+      position: absolute; width: 189px; height: 190px; border-radius: 22px;
+      transition: box-shadow 0.22s ease, transform 0.22s ease, opacity 0.65s ease;
+    }
+    .slot img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .slot.drag-over { box-shadow: 0 0 0 6px rgba(255, 212, 115, 0.9), 0 0 36px rgba(255, 196, 80, 0.85); transform: scale(1.04); }
+    .slot.tut-target { animation: slotPulse 1.3s ease-in-out infinite; }
+    @keyframes slotPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 214, 120, 0.35), 0 0 16px rgba(255, 195, 90, 0.25); }
+      50%      { box-shadow: 0 0 0 7px rgba(255, 224, 145, 0.95), 0 0 36px rgba(255, 200, 90, 0.75); }
+    }
+
+    /* Камни (ОБЯЗАТЕЛЬНО pointer-events: auto!) */
+    .stone {
+      position: absolute; width: 160px; height: 162px;
+      cursor: grab; touch-action: none; pointer-events: auto;
+      border-radius: 22px;
+      transition: left 0.44s cubic-bezier(0.22, 1, 0.36, 1), top 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s ease, filter 0.28s ease, box-shadow 0.28s ease, opacity 0.45s ease;
+      will-change: left, top, transform, opacity;
+      z-index: 70;
+    }
+    .stone img.stone-face {
+      width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 20px;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+    }
+    .stone img.stone-crack {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; border-radius: 16px; pointer-events: none; z-index: 5;
+      opacity: 0; mix-blend-mode: multiply; filter: contrast(1.45);
+      transition: opacity 0.06s ease;
+    }
+    .stone.cracking img.stone-crack,
+    .stone.falling img.stone-crack { opacity: 0.96; }
+
+    .stone.dragging {
+      cursor: grabbing; z-index: 95 !important; transition: none !important;
+      animation: none !important; transform: scale(1.13);
+    }
+    .stone.dragging img.stone-face { filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.78)); }
+
+    .stone.tut-wrong-demo {
+      box-shadow: 0 0 0 6px #ff7b61, 0 0 34px 10px rgba(255, 110, 80, 0.9);
+      animation: wrongDemoPulse 1.15s ease-in-out infinite;
+    }
+    @keyframes wrongDemoPulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.07); }
+    }
+
+    .stone.state-blue {
+      box-shadow: 0 0 0 6px #58b8ff, 0 0 36px 10px rgba(68, 172, 255, 0.85);
+      animation: bluePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes bluePulse {
+      0%, 100% { box-shadow: 0 0 0 5px #58b8ff, 0 0 26px 6px rgba(68, 172, 255, 0.75); }
+      50%      { box-shadow: 0 0 0 8px #9ad6ff, 0 0 44px 14px rgba(88, 188, 255, 1); }
+    }
+
+    .stone.state-gold {
+      cursor: default;
+      box-shadow: 0 0 0 6px #ffd466, 0 0 40px 12px rgba(255, 198, 70, 0.95);
+      animation: goldLock 0.55s ease forwards;
+    }
+    @keyframes goldLock { 0% { transform: scale(1.1); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+    .stone.cracking {
+      z-index: 900 !important; transition: none !important;
+      animation: crackJitter 0.45s linear infinite;
+      filter: brightness(0.78) drop-shadow(0 0 16px rgba(255, 70, 50, 0.75));
+    }
+    @keyframes crackJitter {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+      15%  { transform: translate(-11px, 6px) rotate(-6deg) scale(1.08); }
+      30%  { transform: translate(12px, -7px) rotate(5deg) scale(1.05); }
+      45%  { transform: translate(-9px, -5px) rotate(-4deg) scale(1.07); }
+      60%  { transform: translate(10px, 8px) rotate(6deg) scale(1.04); }
+      75%  { transform: translate(-7px, 4px) rotate(-5deg) scale(1.06); }
+      90%  { transform: translate(8px, -4px) rotate(4deg) scale(1.05); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+    }
+    .stone.falling { z-index: 910 !important; transition: none !important; pointer-events: none !important; }
+
+    /* Огоньки попыток */
+    .fire-sprite {
+      position: absolute; pointer-events: none; transform-origin: 50% 90%;
+      will-change: transform, opacity, filter; transition: opacity 0.55s ease;
+    }
+    .fire-sprite img { width: 100%; height: 100%; display: block; }
+    .fire-sprite.flashing {
+      transform: scale(1.28) translateY(-10px) !important;
+      filter: brightness(1.65) drop-shadow(0 0 26px rgba(255, 225, 130, 1)) !important;
+    }
+    .fire-sprite.extinguished {
+      opacity: 0.20 !important; filter: grayscale(1) brightness(0.32) !important;
+      transform: scale(0.68) translateY(8px) !important;
+    }
+
+    /* Кнопка ПРОВЕРИТЬ и Лампа */
+    #btn-check {
+      left: 282px; top: 2144px; width: 522px; height: 150px; z-index: 56;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0.62; filter: grayscale(0.25);
+      transition: all 0.25s ease, opacity 0.65s ease, transform 0.65s ease;
+    }
+    #btn-check.ready { opacity: 1; filter: none; }
+    #btn-check.tut-pulse { animation: checkPulse 1.25s ease-in-out infinite; }
+    @keyframes checkPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 200, 95, 0.5)); }
+      50%      { transform: scale(1.045); filter: drop-shadow(0 0 32px rgba(255, 215, 110, 1)); }
+    }
+    #btn-check:active { transform: scale(0.95) !important; }
+    #btn-check img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(8px 14px 18px rgba(0, 0, 0, 0.72)); }
+    #btn-check-label { position: relative; z-index: 1; color: #f6e9cc; font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); pointer-events: none; }
+
+    #btn-lamp { left: 846px; top: 2092px; width: 206px; height: 287px; z-index: 57; }
+    #btn-lamp.empty { filter: grayscale(0.55) brightness(0.75); cursor: default; }
+    #lamp-glow {
+      position: absolute; left: 50%; top: 138px; width: 150px; height: 150px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 215, 105, 0.85) 0%, rgba(255, 170, 50, 0) 70%);
+      pointer-events: none; mix-blend-mode: screen; transition: opacity 0.35s ease;
+    }
+    #btn-lamp.empty #lamp-glow { opacity: 0; }
+    #lamp-count {
+      position: absolute; left: calc(50% - 8px); top: 112px; transform: translateX(-50%);
+      font-size: 42px; font-weight: 700; line-height: 1; color: #2b1506;
+      text-shadow: 0 0 14px rgba(255, 245, 195, 1), 0 0 5px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+    }
+
+    #tutorial-banner {
+      position: absolute; left: 54px; right: 54px; top: 905px; z-index: 80;
+      background: rgba(15, 26, 46, 0.94); border: 3px solid #e6b868; border-radius: 28px;
+      padding: 20px 32px; color: #faf2e4;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(230, 184, 104, 0.25);
+      display: flex; align-items: center; gap: 18px; pointer-events: none;
+      opacity: 0; transform: translateY(16px); transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #tutorial-banner.show { opacity: 1; transform: translateY(0); }
+    #tut-icon { font-size: 42px; flex-shrink: 0; }
+    #tut-text { font-size: 27px; line-height: 1.32; font-weight: 600; }
+    #tut-text b { color: #ffd466; }
+    #tut-text .blue-word { color: #6bc4ff; font-weight: 700; }
+    #tut-text .red-word  { color: #ff8577; font-weight: 700; }
+
+    #toast {
+      position: absolute; left: 50%; top: 1180px; transform: translateX(-50%) translateY(12px); z-index: 95;
+      background: rgba(14, 24, 42, 0.94); color: #f8efdf; border: 2px solid #e0a97b;
+      padding: 15px 36px; border-radius: 36px; font-size: 31px; font-weight: 700; opacity: 0;
+      pointer-events: none; transition: all 0.22s ease; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75); white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Финальная карточка */
+    #victory-card {
+      position: absolute; left: 65px; right: 65px; bottom: 95px; z-index: 80;
+      background: rgba(13, 22, 39, 0.92); border: 4px solid #e5b762; border-radius: 38px;
+      padding: 46px 44px; text-align: center; color: #f7efe2;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 204, 92, 0.25);
+      opacity: 0; pointer-events: none; transform: translateY(60px) scale(0.95);
+      transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #victory-card.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .v-badge { display: inline-block; font-size: 28px; letter-spacing: 3px; color: #ffd670; font-weight: 700; margin-bottom: 18px; }
+    .v-verse { font-size: 34px; line-height: 1.42; font-style: italic; color: #fff8eb; margin: 0 0 14px; }
+    .v-ref { font-size: 30px; color: #d9a76a; font-weight: 700; margin-bottom: 34px; }
+    .v-btns { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+    .v-btn {
+      background: linear-gradient(180deg, #df995b, #b66838); color: #fff; border: 3px solid #f7ebd7;
+      border-radius: 50px; padding: 22px 46px; font-size: 34px; font-weight: 700; font-family: inherit;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .v-btn.music-go {
+      background: linear-gradient(180deg, #5d3d91, #35205c);
+      border-color: #ffe39b;
+      box-shadow: 0 10px 30px rgba(130, 88, 210, 0.45);
+    }
+    .v-btn.secondary { background: rgba(28, 46, 76, 0.9); border-color: rgba(230, 184, 104, 0.65); font-size: 30px; padding: 20px 34px; }
+    .v-btn:active { transform: scale(0.96); }
+
+    #btn-return-victory {
+      position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 85;
+      background: rgba(16, 27, 46, 0.88); color: #f7ebd7; border: 2px solid #e5b762;
+      border-radius: 40px; padding: 18px 44px; font-size: 32px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: none;
+    }
+    #btn-return-victory.show { display: block; }
+
+    /* Модалки 1-в-1 */
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 200;
+      background: rgba(5, 10, 20, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 55px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 920px; background: #132138; border: 4px solid #d4a65a; border-radius: 36px;
+      padding: 50px; color: #f5ede0; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9); text-align: center;
+    }
+    .modal-card h2 { font-size: 48px; margin: 0 0 30px; color: #f3c878; }
+    .book-grid { display: flex; flex-direction: column; gap: 14px; text-align: left; margin-bottom: 32px; max-height: 1180px; overflow-y: auto; }
+    .book-row {
+      display: flex; align-items: center; gap: 24px;
+      background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(224, 169, 123, 0.3);
+      border-radius: 22px; padding: 14px 24px;
+    }
+    .book-row img { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; background: rgba(243, 236, 225, 0.12); border-radius: 16px; padding: 8px; }
+    .book-row h3 { margin: 0 0 4px; font-size: 29px; color: #ffd670; }
+    .book-row p  { margin: 0; font-size: 24px; color: #dce4f2; line-height: 1.28; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-size: 34px; text-align: left; gap: 20px;
+    }
+    .setting-row input[type="checkbox"] { width: 52px; height: 52px; accent-color: #d4a65a; cursor: pointer; flex-shrink: 0; }
+    .setting-vol { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .setting-vol input[type="range"] { width: 260px; accent-color: #d4a65a; cursor: pointer; touch-action: auto; }
+    .setting-vol-val { min-width: 68px; text-align: right; color: #f3c878; font-weight: 700; }
+    .settings-nav-row { display: flex; gap: 20px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+
+    <!-- Живая сцена Эдемского сада -->
+    <div id="camera-world">
+      <img src="sky.png" class="world-layer" style="left:0; top:0; width:1080px; height:838px; z-index:0;" alt="">
+      <img id="sun-layer" src="sun.png" class="world-layer" style="left:642px; top:123px; width:149px; height:152px; z-index:1;" alt="">
+
+      <!-- Облака (медленно плывут) -->
+      <img id="c1"  src="c1.png"  class="world-layer cloud-drift" style="left:794px; top:199px; width:286px; height:175px; z-index:2;" alt="">
+      <img id="c2"  src="c2.png"  class="world-layer cloud-drift" style="left:729px; top:84px;  width:294px; height:115px; z-index:3;" alt="">
+      <img id="c3"  src="c3.png"  class="world-layer cloud-drift" style="left:223px; top:93px;  width:407px; height:153px; z-index:4;" alt="">
+      <img id="c4"  src="c4.png"  class="world-layer cloud-drift" style="left:92px;  top:231px; width:380px; height:142px; z-index:5;" alt="">
+      <img id="c5"  src="c5.png"  class="world-layer cloud-drift" style="left:660px; top:231px; width:233px; height:90px;  z-index:6;" alt="">
+      <img id="c6"  src="c6.png"  class="world-layer cloud-drift" style="left:491px; top:0;     width:292px; height:113px; z-index:7;" alt="">
+      <img id="c19" src="c19.png" class="world-layer cloud-drift" style="left:472px; top:302px; width:223px; height:83px;  z-index:8;" alt="">
+
+      <!-- Горы и водопад -->
+      <img src="mountin.png"   class="world-layer" style="left:0;     top:302px; width:1080px; height:340px; z-index:9;" alt="">
+      <img src="waterfall.png" class="world-layer" style="left:605px; top:427px; width:248px;  height:269px; z-index:10;" alt="">
+      <canvas id="waterfall-canvas" width="1080" height="2400"></canvas>
+
+      <!-- Фоновые деревья и средние холмы -->
+      <img src="trees.png"  class="world-layer" style="left:810px; top:451px; width:270px;  height:190px; z-index:11;" alt="">
+      <img src="trees2.png" class="world-layer" style="left:749px; top:566px; width:331px;  height:134px; z-index:12;" alt="">
+      <img id="bu1" src="bu1.png" class="world-layer foliage-sway" style="left:657px; top:654px; width:123px; height:84px; z-index:13;" alt="">
+      <img src="trees3.png" class="world-layer" style="left:638px; top:514px; width:442px;  height:299px; z-index:14;" alt="">
+      <img id="bu2" src="bu2.png" class="world-layer foliage-sway" style="left:872px; top:747px; width:138px; height:123px; z-index:15;" alt="">
+      <img src="trees4.png" class="world-layer" style="left:0;     top:460px; width:645px;  height:203px; z-index:16;" alt="">
+      <img id="bu5" src="bu5.png" class="world-layer foliage-sway" style="left:555px; top:582px; width:96px;  height:93px;  z-index:17;" alt="">
+      <img src="trees5.png" class="world-layer" style="left:0;     top:472px; width:1040px; height:637px; z-index:18;" alt="">
+      <img src="tree2.png"  class="world-layer" style="left:0;     top:0;     width:563px;  height:852px; z-index:19;" alt="">
+      <img id="b12" src="b12.png" class="world-layer foliage-sway" style="left:783px; top:736px; width:150px; height:114px; z-index:20;" alt="">
+      <img src="tree.png"   class="world-layer" style="left:555px; top:0;     width:525px;  height:677px; z-index:21;" alt="">
+
+      <!-- Олень -->
+      <img id="deer" src="deer.png" class="world-layer" style="left:355px; top:584px; width:210px; height:338px; z-index:22;" alt="">
+
+      <!-- Земля-холм -->
+      <img id="ground" src="ground.png" class="world-layer" style="left:56px; top:795px; width:984px; height:382px; z-index:23;" alt="">
+
+      <!-- Адам и Ева -->
+      <img id="adam" src="adam.png" class="world-layer" style="left:433px; top:449px; width:131px; height:338px; z-index:24;" alt="">
+      <img id="eve"  src="eve.png"  class="world-layer" style="left:563px; top:472px; width:142px; height:311px; z-index:25;" alt="">
+
+      <!-- Звери -->
+      <img id="sheep"   src="sheep.png"   class="world-layer" style="left:460px; top:826px; width:124px; height:133px; z-index:26;" alt="">
+      <img id="elefant" src="elefant.png" class="world-layer" style="left:546px; top:642px; width:398px; height:292px; z-index:27;" alt="">
+      <img id="bunny"   src="bunny.png"   class="world-layer" style="left:598px; top:813px; width:100px; height:131px; z-index:28;" alt="">
+      <img id="lion"    src="lion.png"    class="world-layer" style="left:228px; top:663px; width:268px; height:268px; z-index:29;" alt="">
+
+      <!-- Передние кусты, камни и трава -->
+      <img id="b19"    src="b19.png"   class="world-layer hill-item foliage-sway" style="left:432px; top:901px;  width:121px; height:111px; z-index:30;" alt="">
+      <img id="b18"    src="b18.png"   class="world-layer hill-item foliage-sway" style="left:810px; top:897px;  width:172px; height:131px; z-index:31;" alt="">
+      <img id="b17"    src="b17.png"   class="world-layer hill-item foliage-sway" style="left:693px; top:887px;  width:173px; height:128px; z-index:32;" alt="">
+      <img id="b19_2"  src="b19_2.png" class="world-layer hill-item foliage-sway" style="left:499px; top:919px;  width:150px; height:114px; z-index:33;" alt="">
+      <img id="rock2"  src="st2.png"   class="world-layer hill-item"              style="left:724px; top:932px;  width:190px; height:135px; z-index:34;" alt="">
+      <img id="rock3"  src="st3.png"   class="world-layer hill-item"              style="left:520px; top:1012px; width:168px; height:86px;  z-index:35;" alt="">
+      <img id="rock1"  src="st1.png"   class="world-layer hill-item"              style="left:413px; top:938px;  width:144px; height:74px;  z-index:36;" alt="">
+      <img id="grass5" src="grass5.png" class="world-layer hill-item foliage-sway" style="left:169px; top:823px; width:118px; height:110px; z-index:37;" alt="">
+      <img id="grass9" src="grass9.png" class="world-layer hill-item foliage-sway" style="left:225px; top:872px; width:121px; height:112px; z-index:38;" alt="">
+      <img id="b1"     src="b1.png"    class="world-layer hill-item foliage-sway" style="left:390px; top:964px;  width:167px; height:161px; z-index:39;" alt="">
+      <img id="grass4" src="grass4.png" class="world-layer hill-item foliage-sway" style="left:281px; top:892px; width:161px; height:159px; z-index:40;" alt="">
+      <img id="b2"     src="b2.png"    class="world-layer hill-item foliage-sway" style="left:269px; top:1008px; width:238px; height:158px; z-index:41;" alt="">
+      <img id="b3"     src="b3.png"    class="world-layer hill-item foliage-sway" style="left:598px; top:959px;  width:211px; height:173px; z-index:42;" alt="">
+      <img id="b4"     src="b4.png"    class="world-layer hill-item foliage-sway" style="left:565px; top:1038px; width:217px; height:185px; z-index:43;" alt="">
+      <img id="b5"     src="b5.png"    class="world-layer hill-item foliage-sway" style="left:471px; top:1049px; width:131px; height:139px; z-index:44;" alt="">
+      <img id="b6"     src="b6.png"    class="world-layer hill-item foliage-sway" style="left:833px; top:932px;  width:161px; height:159px; z-index:45;" alt="">
+      <img id="b7"     src="b7.png"    class="world-layer hill-item foliage-sway" style="left:758px; top:928px;  width:205px; height:196px; z-index:46;" alt="">
+
+      <canvas id="sun-rays-canvas" width="1080" height="2400"></canvas>
+      <canvas id="eden-fx-canvas"  width="1080" height="2400"></canvas>
+
+      <!-- 47. Космическая рамка -->
+      <img id="frame-6" src="6day.png" alt="">
+    </div>
+
+    <!-- Искры награды, дымок огоньков и искры замены камней -->
+    <canvas id="fx-sparks" width="1080" height="2400"></canvas>
+
+    <!-- Верхняя панель -->
+    <div id="btn-back" class="ui-element icon-btn" style="left:0; top:22px; width:162px; height:178px; z-index:64;" title="В главное меню">
+      <img src="back.png" alt="Назад">
+    </div>
+    <div id="btn-book" class="ui-element icon-btn" style="left:132px; top:22px; width:176px; height:177px; z-index:61;" title="Книга символов">
+      <img src="book.png" alt="Книга">
+    </div>
+    <div id="title-wrap" class="ui-element">
+      <img src="day__2_name.png" alt="">
+      <div id="title-text">ДЕНЬ 6 • 6/7</div>
+    </div>
+    <div id="btn-music" class="ui-element icon-btn locked" title="Музыка Творения">
+      <img src="music.png" alt="Музыка">
+      <div class="music-lock-badge">🔒</div>
+    </div>
+    <div id="btn-settings" class="ui-element icon-btn" style="left:914px; top:23px; width:159px; height:174px; z-index:59;" title="Настройки">
+      <img src="settings.png" alt="Настройки">
+    </div>
+
+    <!-- Кнопка Ключа -->
+    <div id="btn-key" class="ui-element icon-btn tut-pulse" title="Открыть Ключ">
+      <img src="key_button.png" alt="Ключ">
+    </div>
+
+    <!-- Затемнение и окно Ключа -->
+    <div id="key-backdrop"></div>
+    <div id="key-modal" class="ui-element">
+      <img src="key.png" alt="">
+      <div id="key-content">
+        <div id="key-label">Ключ</div>
+        <div id="key-verse">Одарил Бог луга кротким руном,<br>чащу — царственною гривой,<br>чистые воды — стройным рогом,<br>райские ветви — плодом запретным,<br>а первого стража сада — верною женой.</div>
+        <div id="key-close-hint">Нажми в любом месте, чтобы закрыть</div>
+      </div>
+    </div>
+
+    <!-- Доска и лоток -->
+    <img id="desk-bg" src="desc.png" class="ui-element" alt="">
+    <img id="stone-tray" src="stone_back_desc.png" class="ui-element" alt="">
+
+    <!-- 5 глифов -->
+    <img id="glifs-img" src="glifs.png" class="ui-element" alt="">
+    <div class="ui-element glif-hit" style="left:76px;  width:168px;" data-title="Луга — зелёные пастбища под небом"></div>
+    <div class="ui-element glif-hit" style="left:262px; width:174px;" data-title="Чаща — густой лесной простор"></div>
+    <div class="ui-element glif-hit" style="left:452px; width:174px;" data-title="Чистые воды — водопад и река Эдема"></div>
+    <div class="ui-element glif-hit" style="left:642px; width:174px;" data-title="Райские ветви — дерево в саду"></div>
+    <div class="ui-element glif-hit" style="left:828px; width:155px;" data-title="Первый страж сада — человек Адам"></div>
+
+    <!-- 5 слотов -->
+    <div id="slot2" class="ui-element slot" style="left:61px;  top:1402px; z-index:51;" data-accept="st5"><img src="slot2.png" alt=""></div>
+    <div id="slot"  class="ui-element slot" style="left:254px; top:1404px; z-index:54;" data-accept="st3_2"><img src="slot.png"  alt=""></div>
+    <div id="slot5" class="ui-element slot" style="left:449px; top:1404px; z-index:55;" data-accept="st8"><img src="slot5.png" alt=""></div>
+    <div id="slot3" class="ui-element slot" style="left:642px; top:1404px; z-index:53;" data-accept="st7"><img src="slot3.png" alt=""></div>
+    <div id="slot4" class="ui-element slot" style="left:835px; top:1404px; z-index:52;" data-accept="st2_2"><img src="slot4.png" alt=""></div>
+
+    <!-- Контейнер динамических камней (pointer-events: auto на .stone!) -->
+    <div id="stones-layer" class="ui-element" style="inset:0; pointer-events:none; z-index:75;"></div>
+
+    <!-- 3 живых огонька попыток -->
+    <div id="fire2" class="ui-element fire-sprite" style="left:382px; top:2048px; width:77px; height:95px; z-index:83;"><img src="fire2.png" alt="Огонёк 1"></div>
+    <div id="fire1" class="ui-element fire-sprite" style="left:501px; top:2049px; width:77px; height:94px; z-index:84;"><img src="fire1.png" alt="Огонёк 2"></div>
+    <div id="fire3" class="ui-element fire-sprite" style="left:620px; top:2048px; width:77px; height:95px; z-index:82;"><img src="fire3.png" alt="Огонёк 3"></div>
+
+    <div id="btn-reload" class="ui-element icon-btn" style="left:30px; top:2133px; width:203px; height:205px; z-index:60;" title="Сбросить камни">
+      <img src="reload.png" alt="Сброс">
+    </div>
+    <div id="btn-check" class="ui-element" title="Проверить">
+      <img src="chek.png" alt="">
+      <div id="btn-check-label">✦ ПРОВЕРИТЬ ✦</div>
+    </div>
+    <div id="btn-lamp" class="ui-element icon-btn" title="Лампа-подсказка">
+      <div id="lamp-glow"></div>
+      <img src="lamp.png" alt="Подсказка">
+      <div id="lamp-count">1</div>
+    </div>
+
+    <div id="tutorial-banner" class="ui-element">
+      <div id="tut-icon">🔑</div>
+      <div id="tut-text"></div>
+    </div>
+    <div id="toast"></div>
+
+    <!-- Финальная карточка -->
+    <div id="victory-card">
+      <div class="v-badge">✦ ДЕНЬ 6 ЗАВЕРШЁН ✦</div>
+      <p class="v-verse">«И сотворил Бог человека по образу Своему... мужчину и женщину сотворил их. И увидел Бог всё, что Он создал, и вот, хорошо весьма.»</p>
+      <div class="v-ref">Бытие 1:27, 31</div>
+      <div class="v-btns">
+        <button class="v-btn secondary" onclick="toggleWatchMode()">👁 Полюбоваться</button>
+        <button class="v-btn secondary" onclick="resetLevel()">↺ Заново</button>
+        <button class="v-btn music-go" onclick="openDayMusicFromVictory()">♪ Мелодия Дня →</button>
+      </div>
+    </div>
+
+    <button id="btn-return-victory" onclick="toggleWatchMode()">Вернуться к меню победы</button>
+
+    <!-- Модалка Книги символов -->
+    <div id="modal-book" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>📖 Книга символов — День 6</h2>
+        <div class="book-grid">
+          <div class="book-row"><img src="st5.png" alt=""><div><h3>Овечка</h3><p>Кроткое руно на зелёных лугах.</p></div></div>
+          <div class="book-row"><img src="st3_2.png" alt=""><div><h3>Лев</h3><p>Царственная грива среди лесной чащи.</p></div></div>
+          <div class="book-row"><img src="st8.png" alt=""><div><h3>Олень</h3><p>Стройный рог у прохладных и чистых вод.</p></div></div>
+          <div class="book-row"><img src="st7.png" alt=""><div><h3>Запретный плод</h3><p>Сладкий плод на райских ветвях дерева.</p></div></div>
+          <div class="book-row"><img src="st2_2.png" alt=""><div><h3>Ева</h3><p>Верная жена, созданная рядом с первым человеком.</p></div></div>
+          <div class="book-row"><img src="st4.png" alt=""><div><h3>Звери-обманки и лишнее</h3><p>Даже слон, кролик или волк бывают в лотке — но в Ключе загаданы не они!</p></div></div>
+        </div>
+        <button class="v-btn" onclick="closeModals()">Понятно</button>
+      </div>
+    </div>
+
+    <!-- Модалка Настроек 1-в-1 -->
+    <div id="modal-settings" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>⚙ Настройки</h2>
+        <div class="setting-row"><span>Звуки камней и света</span><input type="checkbox" id="set-sfx" checked></div>
+        <div class="setting-row"><span>Подсказки обучения</span><input type="checkbox" id="set-tut" checked></div>
+        <div class="setting-row"><span>Пропускать подбор в Музыке (бонус)</span><input type="checkbox" id="set-music-bonus"></div>
+        <div class="setting-row">
+          <span>Громкость фоновой музыки</span>
+          <div class="setting-vol">
+            <input type="range" id="set-music-volume" min="0" max="100" step="1" value="70">
+            <span id="val-music-volume" class="setting-vol-val">70%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Перезапустить День 6</span>
+          <button class="v-btn secondary" style="padding:12px 28px; font-size:28px;" onclick="closeModals(); resetLevel();">Сброс</button>
+        </div>
+        <div class="settings-nav-row">
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(true)">📖 Главы</button>
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(false)">🏠 Меню</button>
+          <button class="v-btn" onclick="closeModals()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 0. МОСТ СОХРАНЕНИЯ И НАВИГАЦИИ
+// =========================================================
+const SAVE_KEY = 'xuni_bible_game_v1';
+const isEmbedded = window.parent && window.parent !== window;
+
+let gameState = {
+  completedDays: [],
+  settings: { sfxEnabled: true, tutorialEnabled: true, autoBonusMelody: false, musicVolume: 0.7 }
+};
+
+function readLocalState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      gameState = { ...gameState, ...p, settings: { ...gameState.settings, ...(p.settings || {}) } };
+    }
+  } catch (_) {}
+}
+readLocalState();
+
+function writeLocalState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (_) {}
+}
+function sendBridge(msg) {
+  if (isEmbedded) window.parent.postMessage(msg, '*');
+}
+
+function isDay6UnlockedMusic() {
+  return isWon || (gameState.completedDays && gameState.completedDays.includes(6));
+}
+function updateMusicBtnState() {
+  document.getElementById('btn-music').classList.toggle('locked', !isDay6UnlockedMusic());
+}
+
+function applySyncedSettings() {
+  const s = gameState.settings || {};
+  sfxEnabled = s.sfxEnabled !== false;
+  tutEnabled = s.tutorialEnabled !== false;
+  document.getElementById('set-sfx').checked = sfxEnabled;
+  document.getElementById('set-tut').checked = tutEnabled;
+  document.getElementById('set-music-bonus').checked = !!s.autoBonusMelody;
+  const vol = (typeof s.musicVolume === 'number') ? Math.max(0, Math.min(1, s.musicVolume)) : 0.7;
+  document.getElementById('set-music-volume').value = Math.round(vol * 100);
+  document.getElementById('val-music-volume').textContent = Math.round(vol * 100) + '%';
+  updateMusicBtnState();
+  updateUIState();
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'GAME_STATE_SYNC' && msg.state) {
+    gameState = msg.state;
+    applySyncedSettings();
+  }
+});
+
+function goToEarth(openChapters = false) {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'earth', openChapters });
+  else window.location.href = '../../earth/index.html';
+}
+function openDayMusicFromVictory() {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 6, from: 'victory' });
+  else window.location.href = '../1day/music.html?day=6&from=victory' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+}
+function openMusicFromTopBtn() {
+  if (!isDay6UnlockedMusic()) {
+    playStoneClack(105);
+    showToast('🔒 Музыка Дня 6 откроется после прохождения уровня!');
+    return;
+  }
+  playStoneClack(195);
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 6, from: 'level', returnTarget: { target: 'day', day: 6 } });
+  } else {
+    window.location.href = '../1day/music.html?day=6&from=level&returnDay=6' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+  }
+}
+
+// =========================================================
+// 1. МАСШТАБ И ЗВУК
+// =========================================================
+const STAGE_W = 1080, STAGE_H = 2400;
+let stageScale = 1;
+const stageEl = document.getElementById('stage');
+function resizeStage() {
+  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  stageEl.style.transform = `scale(${stageScale})`;
+}
+window.addEventListener('resize', resizeStage);
+resizeStage();
+
+let audioCtx = null, sfxEnabled = gameState.settings.sfxEnabled !== false;
+function ensureAudio() {
+  if (!sfxEnabled) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playStoneClack(pitch = 165) {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch, t); osc.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.12);
+  } catch (_) {}
+}
+function playShuffleWhoosh() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    [280, 340, 410].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.055);
+      o.frequency.exponentialRampToValueAtTime(f * 1.35, now + i * 0.055 + 0.12);
+      g.gain.setValueAtTime(0.11, now + i * 0.055);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.16);
+      o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.18);
+    });
+  } catch (_) {}
+}
+function playKeyOpenSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.06);
+      g.gain.setValueAtTime(0.14, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+      o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.38);
+    });
+  } catch (_) {}
+}
+function playBlueChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [330, 293.66].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.11, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.36);
+    });
+  } catch (_) {}
+}
+function playCrackSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufSize = ctx.sampleRate * 0.25;
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(950, now);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.45, now);
+    noise.connect(filter); filter.connect(ng); ng.connect(ctx.destination); noise.start(now);
+
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.24);
+  } catch (_) {}
+}
+function playFlameOutSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.42);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin(Math.min(1, i / (ctx.sampleRate * 0.04)) * Math.PI * 0.5) * Math.exp(-i / (ctx.sampleRate * 0.13));
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(1850, now); flt.frequency.exponentialRampToValueAtTime(420, now + 0.38); flt.Q.value = 1.6;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.34, now); ng.gain.exponentialRampToValueAtTime(0.005, now + 0.40);
+    noise.connect(flt); flt.connect(ng); ng.connect(ctx.destination); noise.start(now);
+
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(360, now); osc.frequency.exponentialRampToValueAtTime(95, now + 0.26);
+    g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.29);
+  } catch (_) {}
+}
+function playLampChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.065, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.68);
+    });
+  } catch (_) {}
+}
+function playWinTriumph() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.09, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.85);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 1.9);
+    });
+  } catch (_) {}
+}
+
+// =========================================================
+// 2. ОКНО КЛЮЧА
+// =========================================================
+const btnKey = document.getElementById('btn-key');
+const keyModal = document.getElementById('key-modal');
+const keyBackdrop = document.getElementById('key-backdrop');
+let isKeyOpen = false;
+let keyReadOnce = false;
+
+function toggleKeyWindow(forceState = null) {
+  if (isWon) return;
+  isKeyOpen = forceState !== null ? forceState : !isKeyOpen;
+  keyModal.classList.toggle('open', isKeyOpen);
+  keyBackdrop.classList.toggle('open', isKeyOpen);
+  btnKey.classList.toggle('key-open', isKeyOpen);
+
+  if (isKeyOpen) {
+    playKeyOpenSound();
+    keyReadOnce = true;
+    btnKey.classList.remove('tut-pulse');
+  } else {
+    playStoneClack(145);
+  }
+  updateUIState();
+}
+
+btnKey.addEventListener('click', () => toggleKeyWindow());
+keyModal.addEventListener('click', () => toggleKeyWindow(false));
+keyBackdrop.addEventListener('click', () => toggleKeyWindow(false));
+
+// =========================================================
+// 3. СИСТЕМА КАМНЕЙ: 5 ВЕРНЫХ + ПУЛ ИЗ 11 ОБМАНОК С ЗАМЕНОЙ И ПЕРЕМЕШИВАНИЕМ!
+// =========================================================
+const slots = [
+  { id: 'slot2', el: document.getElementById('slot2'), x: 61,  y: 1402, w: 189, h: 190, accept: 'st5',   stoneId: null },
+  { id: 'slot',  el: document.getElementById('slot'),  x: 254, y: 1404, w: 189, h: 190, accept: 'st3_2', stoneId: null },
+  { id: 'slot5', el: document.getElementById('slot5'), x: 449, y: 1404, w: 189, h: 190, accept: 'st8',   stoneId: null },
+  { id: 'slot3', el: document.getElementById('slot3'), x: 642, y: 1404, w: 189, h: 190, accept: 'st7',   stoneId: null },
+  { id: 'slot4', el: document.getElementById('slot4'), x: 835, y: 1404, w: 189, h: 190, accept: 'st2_2', stoneId: null }
+];
+
+const TRAY_COORDS = [
+  { x: 180, y: 1665 }, { x: 378, y: 1667 }, { x: 572, y: 1667 }, { x: 767, y: 1667 },
+  { x: 180, y: 1844 }, { x: 376, y: 1845 }, { x: 572, y: 1844 }, { x: 769, y: 1847 }
+];
+
+const REQUIRED_DEFS = [
+  { id: 'st5',   file: 'st5.png',   name: 'Овечка', extra: false },
+  { id: 'st3_2', file: 'st3_2.png', name: 'Лев',    extra: false },
+  { id: 'st8',   file: 'st8.png',   name: 'Олень',  extra: false },
+  { id: 'st7',   file: 'st7.png',   name: 'Плод',   extra: false },
+  { id: 'st2_2', file: 'st2_2.png', name: 'Ева',    extra: false }
+];
+
+const ALL_DECOY_DEFS = [
+  { id: 'st6',        file: 'st6.png',        name: 'Кролик',  extra: true, reason: 'Кролик есть в Эдеме, но в Ключе он не загадан!' },
+  { id: 'st4',        file: 'st4.png',        name: 'Слон',    extra: true, reason: 'Слон гуляет в саду, но в Ключе о нём ни слова!' },
+  { id: 'st1_2',      file: 'st1_2.png',      name: 'Корона',  extra: true, reason: 'Корона — символ земной власти, не из 6-го дня!' },
+  { id: 'st_random',  file: 'st_random.png',  name: 'Бегемот', extra: true, reason: 'Бегемот не упоминается в Ключе 6-го дня!' },
+  { id: 'st_random2', file: 'st_random2.png', name: 'Письмо',  extra: true, reason: 'Свиток с печатью — вещь человека из будущих времён!' },
+  { id: 'st_random3', file: 'st_random3.png', name: 'Волна',   extra: true, reason: 'Морские волны отделены ещё во 2-й день!' },
+  { id: 'st_random4', file: 'st_random4.png', name: 'Голубь',  extra: true, reason: 'Птицы были сотворены на 5-й день!' },
+  { id: 'st_random5', file: 'st_random5.png', name: 'Кувшин',  extra: true, reason: 'Сосуд — дело рук человека, не из 6-го дня!' },
+  { id: 'st_random6', file: 'st_random6.png', name: 'Ворон',   extra: true, reason: 'Птицы неба созданы в 5-й день!' },
+  { id: 'st_random7', file: 'st_random7.png', name: 'Рыба',    extra: true, reason: 'Рыбы вод сотворены в 5-й день!' },
+  { id: 'st_random8', file: 'st_random8.png', name: 'Волк',    extra: true, reason: 'Волк не загадан в Ключе 6-го дня!' }
+];
+
+const stonesLayer = document.getElementById('stones-layer');
+let stones = [];
+let reserveDecoys = [];
+let fallingStones = [];
+let activeSparks = [];
+
+let demoTutorialDone = false;
+let demoTargetStoneId = null;
+
+const fires = [
+  { el: document.getElementById('fire2'), cx: 420.5, cy: 2085, ph: 0.2, alive: true },
+  { el: document.getElementById('fire1'), cx: 539.5, cy: 2085, ph: 2.1, alive: true },
+  { el: document.getElementById('fire3'), cx: 658.5, cy: 2085, ph: 4.0, alive: true }
+];
+
+let flamesLeft = 3;
+let hintsLeft = 1;
+let isWon = false;
+let tutEnabled = gameState.settings.tutorialEnabled !== false;
+
+const btnCheck = document.getElementById('btn-check');
+const btnLamp = document.getElementById('btn-lamp');
+const lampCountEl = document.getElementById('lamp-count');
+const tutBanner = document.getElementById('tutorial-banner');
+const tutIcon = document.getElementById('tut-icon');
+const tutText = document.getElementById('tut-text');
+const victoryCard = document.getElementById('victory-card');
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function createStoneElement(def, coord) {
+  const el = document.createElement('div');
+  el.className = 'stone';
+  el.id = def.id;
+  el.style.left = coord.x + 'px';
+  el.style.top  = coord.y + 'px';
+  el.innerHTML = `
+    <img class="stone-face" src="${def.file}" alt="${def.name}">
+    <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+  `;
+  const stoneObj = {
+    id: def.id,
+    file: def.file,
+    name: def.name,
+    extra: !!def.extra,
+    reason: def.reason || '',
+    el,
+    w: 160,
+    h: 162,
+    homeX: coord.x,
+    homeY: coord.y,
+    slotId: null,
+    locked: false,
+    destroyed: false
+  };
+  bindStoneDrag(stoneObj);
+  stonesLayer.appendChild(el);
+  return stoneObj;
+}
+
+function initDeck() {
+  stonesLayer.innerHTML = '';
+  stones = [];
+  fallingStones = [];
+  slots.forEach(sl => sl.stoneId = null);
+
+  const shuffledDecoys = shuffleArray(ALL_DECOY_DEFS);
+  const initialDecoys = shuffledDecoys.slice(0, 3);
+  reserveDecoys = shuffledDecoys.slice(3);
+
+  const deckDefs = shuffleArray([...REQUIRED_DEFS, ...initialDecoys]);
+  deckDefs.forEach((def, idx) => {
+    stones.push(createStoneElement(def, TRAY_COORDS[idx]));
+  });
+
+  const firstDecoy = stones.find(s => s.extra);
+  demoTargetStoneId = firstDecoy ? firstDecoy.id : null;
+}
+
+function getStone(id) { return stones.find(s => s.id === id); }
+function getSlot(id)  { return slots.find(s => s.id === id); }
+
+function extinguishFlameAtIndex(idx) {
+  const f = fires[idx];
+  if (!f || !f.alive) return;
+  f.alive = false;
+  playFlameOutSound();
+  f.el.classList.add('flashing');
+  spawnFlameOutParticles(f.cx, f.cy);
+  setTimeout(() => {
+    f.el.classList.remove('flashing');
+    f.el.classList.add('extinguished');
+  }, 110);
+}
+
+function spawnFlameOutParticles(cx, cy) {
+  for (let i = 0; i < 16; i++) {
+    activeSparks.push({
+      mode: 'ember',
+      x: cx + (Math.random() - 0.5) * 34, y: cy + (Math.random() - 0.5) * 26,
+      vx: (Math.random() - 0.5) * 2.4, vy: -3.2 - Math.random() * 5.2,
+      wobblePh: Math.random() * Math.PI * 2, life: 1.0, decay: 0.75 + Math.random() * 0.55, r: 4 + Math.random() * 6
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    activeSparks.push({
+      mode: 'smoke',
+      x: cx + (Math.random() - 0.5) * 32, y: cy - 10 + (Math.random() - 0.5) * 20,
+      vx: (Math.random() - 0.5) * 1.3, vy: -1.8 - Math.random() * 2.4,
+      wobblePh: Math.random() * Math.PI * 2, life: 1.0, decay: 0.55 + Math.random() * 0.35, r: 14 + Math.random() * 14
+    });
+  }
+}
+
+function snapStoneBackWhereTaken(stone) {
+  if (stone.slotId) placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+  else returnStoneHomeVisually(stone);
+  playStoneClack(95);
+}
+
+function moveStoneToSlot(stone, slot, silent = false) {
+  if (stone.locked || stone.destroyed || isWon) return;
+
+  if (slot.stoneId && slot.stoneId !== stone.id) {
+    const other = getStone(slot.stoneId);
+    if (other && other.locked) {
+      snapStoneBackWhereTaken(stone);
+      showToast('Этот камень уже закреплён золотом!');
+      return;
+    }
+    const prevSlotId = stone.slotId;
+    if (prevSlotId) {
+      const oldSlot = getSlot(prevSlotId);
+      oldSlot.stoneId = other.id; other.slotId = oldSlot.id;
+      placeStoneVisuallyInSlot(other, oldSlot);
+    } else {
+      other.slotId = null; returnStoneHomeVisually(other);
+    }
+  } else if (stone.slotId) {
+    getSlot(stone.slotId).stoneId = null;
+  }
+
+  slot.stoneId = stone.id;
+  stone.slotId = slot.id;
+  placeStoneVisuallyInSlot(stone, slot);
+  clearStoneStates();
+  if (!silent) playStoneClack(185);
+  updateUIState();
+}
+
+function returnStoneHome(stone) {
+  if (stone.locked || stone.destroyed || isWon) return;
+  if (stone.slotId) { getSlot(stone.slotId).stoneId = null; stone.slotId = null; }
+  returnStoneHomeVisually(stone);
+  clearStoneStates();
+  playStoneClack(135);
+  updateUIState();
+}
+
+function placeStoneVisuallyInSlot(stone, slot) {
+  stone.el.style.left = (slot.x + (slot.w - stone.w) / 2) + 'px';
+  stone.el.style.top  = (slot.y + (slot.h - stone.h) / 2) + 'px';
+}
+function returnStoneHomeVisually(stone) {
+  stone.el.style.left = stone.homeX + 'px';
+  stone.el.style.top  = stone.homeY + 'px';
+}
+function clearStoneStates() {
+  stones.forEach(s => { if (!s.locked) s.el.classList.remove('state-blue', 'state-gold'); });
+}
+
+function shatterAndDropStone(stone) {
+  if (stone.destroyed) return;
+  if (stone.slotId) {
+    getSlot(stone.slotId).stoneId = null;
+    stone.slotId = null;
+  }
+  stone.destroyed = true;
+  stone.el.classList.remove('state-blue', 'state-gold', 'tut-wrong-demo');
+  stone.el.classList.add('cracking');
+  playCrackSound();
+
+  setTimeout(() => {
+    stone.el.classList.remove('cracking');
+    stone.el.classList.add('falling');
+    fallingStones.push({
+      el: stone.el,
+      x: parseFloat(stone.el.style.left), y: parseFloat(stone.el.style.top),
+      vx: (Math.random() - 0.5) * 9, vy: -7.5,
+      rot: 0, vRot: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 6), scale: 1.05
+    });
+  }, 460);
+}
+
+function replaceCrackedAndShuffleTray(crackedStones) {
+  if (!crackedStones.length || isWon) return;
+
+  crackedStones.forEach(oldSt => {
+    const idx = stones.indexOf(oldSt);
+    if (idx !== -1) stones.splice(idx, 1);
+    reserveDecoys.push({ id: oldSt.id, file: oldSt.file, name: oldSt.name, extra: true, reason: oldSt.reason });
+  });
+
+  const newArrivals = [];
+  for (let i = 0; i < crackedStones.length; i++) {
+    if (reserveDecoys.length === 0) break;
+    const nextDef = reserveDecoys.shift();
+    const spawnCoord = { x: 460 + (Math.random() - 0.5) * 140, y: 1520 };
+    const newStone = createStoneElement(nextDef, spawnCoord);
+    newStone.el.style.opacity = '0';
+    newStone.el.style.transform = 'scale(0.35)';
+    stones.push(newStone);
+    newArrivals.push(newStone);
+  }
+
+  const trayStones = stones.filter(s => !s.slotId && !s.destroyed);
+  const freeCoords = shuffleArray(TRAY_COORDS).slice(0, trayStones.length);
+
+  playShuffleWhoosh();
+
+  requestAnimationFrame(() => {
+    trayStones.forEach((st, idx) => {
+      const target = freeCoords[idx];
+      st.homeX = target.x;
+      st.homeY = target.y;
+      st.el.style.left = target.x + 'px';
+      st.el.style.top  = target.y + 'px';
+      st.el.style.opacity = '1';
+      st.el.style.transform = 'scale(1)';
+    });
+    newArrivals.forEach(ns => {
+      for (let b = 0; b < 14; b++) {
+        const a = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 4.5;
+        activeSparks.push({
+          mode: 'burst',
+          x: ns.homeX + 80, y: ns.homeY + 81,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.2,
+          life: 1.0, r: 4 + Math.random() * 5
+        });
+      }
+    });
+  });
+}
+
+// =========================================================
+// 4. ОБУЧЕНИЕ ДНЯ 6
+// =========================================================
+function setTutorial(show, icon, html) {
+  if (!tutEnabled && !isWon) { tutBanner.classList.remove('show'); return; }
+  if (show) { tutIcon.textContent = icon; tutText.innerHTML = html; tutBanner.classList.add('show'); }
+  else tutBanner.classList.remove('show');
+}
+
+function isWrongDemoStepActive() {
+  return tutEnabled && !isWon && keyReadOnce && !demoTutorialDone;
+}
+
+function updateUIState(customMsg = null) {
+  const filledCount = slots.filter(s => s.stoneId !== null).length;
+  const allFilled = filledCount === slots.length;
+  const hasAnyExtraPlaced = slots.some(sl => sl.stoneId && getStone(sl.stoneId)?.extra);
+
+  stones.forEach(s => s.el.classList.remove('tut-wrong-demo'));
+  if (isWrongDemoStepActive() && demoTargetStoneId) {
+    const dt = getStone(demoTargetStoneId);
+    if (dt && !dt.slotId && !dt.destroyed) dt.el.classList.add('tut-wrong-demo');
+  }
+
+  const checkReady = !isWon && (allFilled || (isWrongDemoStepActive() && hasAnyExtraPlaced));
+  btnCheck.classList.toggle('ready', checkReady);
+  btnCheck.classList.toggle('tut-pulse', checkReady);
+  btnLamp.classList.toggle('empty', hintsLeft <= 0);
+  btnKey.classList.toggle('tut-pulse', !isWon && !keyReadOnce && !isKeyOpen);
+
+  slots.forEach(sl => sl.el.classList.remove('tut-target'));
+  if (isWon || isKeyOpen) {
+    if (isKeyOpen) setTutorial(false);
+    return;
+  }
+
+  if (customMsg) {
+    setTutorial(true, customMsg.icon, customMsg.html);
+    return;
+  }
+
+  if (stones.some(s => !s.destroyed && s.el.classList.contains('state-blue'))) {
+    const tail = flamesLeft > 0 ? `Осталось огоньков: <b>${flamesLeft}</b>.` : `<span class="red-word">Последний шанс!</span> Ошибка сбросит уровень!`;
+    setTutorial(true, '🔵', `<span class="blue-word">Синие камни</span> стоят не под своими знаками! Сверься с <b>Ключом</b> и переставь их. ${tail}`);
+    return;
+  }
+
+  if (!keyReadOnce) {
+    setTutorial(true, '🔑', '<b>День 6:</b> Сначала открой <b>Ключ</b> (кнопка по центру над доской) и прочитай загадку.');
+    return;
+  }
+
+  if (isWrongDemoStepActive()) {
+    const demoSt = demoTargetStoneId ? getStone(demoTargetStoneId) : stones.find(s => s.extra);
+    if (hasAnyExtraPlaced) {
+      setTutorial(true, '👆', 'Отлично! Нажми <b>«ПРОВЕРИТЬ»</b>, чтобы увидеть, как неверный камень заменяется и перемешивается лоток!');
+    } else if (demoSt) {
+      slots.filter(sl => !sl.stoneId).forEach(sl => sl.el.classList.add('tut-target'));
+      setTutorial(
+        true,
+        '🧪',
+        `<b>Новое правило!</b> Специально поставь подсвеченный неверный камень <b>«${demoSt.name}»</b> в любую ячейку — посмотрим замену! <i>(Огонёк не сгорит)</i>`
+      );
+    }
+    return;
+  }
+
+  if (filledCount < slots.length) {
+    slots.filter(sl => !sl.stoneId).forEach(sl => sl.el.classList.add('tut-target'));
+    setTutorial(
+      true,
+      '🌿',
+      '<b>Подсказка:</b> Правильные камни всегда в лотке — даже после перемешивания! Выбери <b>5</b> верных по <b>Ключу</b>.'
+    );
+  } else {
+    setTutorial(true, '✦', 'Все 5 ячеек заполнены! Нажми <b>«ПРОВЕРИТЬ»</b>.');
+  }
+}
+
+btnLamp.addEventListener('click', () => {
+  if (isWon) return;
+  if (hintsLeft <= 0) { playStoneClack(110); showToast('Подсказка на этом уровне уже использована!'); return; }
+  const targetSlot = slots.find(sl => sl.stoneId !== sl.accept);
+  if (!targetSlot) return;
+
+  const rightStone = getStone(targetSlot.accept);
+  if (!rightStone) return;
+  hintsLeft--;
+  lampCountEl.textContent = hintsLeft;
+  playLampChime();
+
+  const sx = targetSlot.x + targetSlot.w / 2, sy = targetSlot.y + targetSlot.h / 2;
+  launchGuideSparks(949, 2235, sx, sy, 14, () => {
+    moveStoneToSlot(rightStone, targetSlot, true);
+    rightStone.locked = true;
+    rightStone.el.classList.remove('state-blue');
+    rightStone.el.classList.add('state-gold');
+    playStoneClack(230);
+
+    if (slots.every(sl => sl.stoneId === sl.accept)) triggerVictory();
+    else updateUIState({ icon: '💡', html: `<b>Лампа закрепила камень «${rightStone.name}»!</b>` });
+  });
+});
+
+btnCheck.addEventListener('click', () => {
+  if (isWon) return;
+
+  const placedCount = slots.filter(s => s.stoneId !== null).length;
+  const placedExtras = slots.filter(sl => sl.stoneId && getStone(sl.stoneId)?.extra);
+
+  if (isWrongDemoStepActive() && placedCount < slots.length) {
+    if (placedExtras.length === 0) {
+      playStoneClack(105);
+      showToast('Поставь подсвеченный неверный камень для проверки!');
+      return;
+    }
+    demoTutorialDone = true;
+    const cracked = [];
+    slots.forEach(slot => {
+      const st = slot.stoneId ? getStone(slot.stoneId) : null;
+      if (!st) return;
+      if (st.extra) {
+        cracked.push(st);
+        shatterAndDropStone(st);
+      } else if (st.id === slot.accept) {
+        st.locked = true;
+        st.el.classList.add('state-gold');
+      } else {
+        st.el.classList.add('state-blue');
+      }
+    });
+    setTimeout(() => replaceCrackedAndShuffleTray(cracked), 520);
+    updateUIState({
+      icon: '🔄',
+      html: `<b>Вот новая механика!</b> <b>${cracked[0].name}</b> треснул, вместо него прилетел новый случайный камень, а лоток <b>перемешался</b>! Собери 5 верных.`
+    });
+    return;
+  }
+
+  if (placedCount < slots.length) {
+    playStoneClack(105);
+    showToast('Заполни все 5 ячеек!');
+    return;
+  }
+
+  let correctCount = 0, hasBlue = false, crackedList = [];
+  slots.forEach(slot => {
+    const st = getStone(slot.stoneId);
+    if (!st) return;
+    if (st.extra) {
+      crackedList.push(st);
+      shatterAndDropStone(st);
+    } else if (st.id === slot.accept) {
+      st.locked = true;
+      st.el.classList.remove('state-blue');
+      st.el.classList.add('state-gold');
+      correctCount++;
+    } else {
+      hasBlue = true;
+      st.el.classList.remove('state-gold');
+      st.el.classList.add('state-blue');
+    }
+  });
+
+  if (correctCount === 5) {
+    triggerVictory();
+    return;
+  }
+
+  if (crackedList.length > 0) {
+    demoTutorialDone = true;
+    setTimeout(() => replaceCrackedAndShuffleTray(crackedList), 520);
+  }
+
+  if (flamesLeft > 0) {
+    flamesLeft--;
+    extinguishFlameAtIndex(flamesLeft);
+
+    if (flamesLeft === 0) {
+      const b = crackedList[0];
+      const msg = b ? `<b>${b.name}</b> заменён, а лоток перемешан! ` : '';
+      updateUIState({
+        icon: '⚠️',
+        html: `${msg}<span class="red-word">Все 3 огонька сгорели!</span> Это <b>последний шанс</b> — следующая ошибка сбросит уровень!`
+      });
+      return;
+    }
+
+    if (crackedList.length > 0) {
+      const b = crackedList[0];
+      updateUIState({
+        icon: '🔄',
+        html: `<span class="red-word">Трещина!</span> <b>${b.name}</b> — лишний (${b.reason}) Прилетел новый камень, лоток перемешан! Огоньков: <b>${flamesLeft}</b>.`
+      });
+    } else if (hasBlue) {
+      playBlueChime();
+      updateUIState();
+    }
+  } else {
+    playFlameOutSound();
+    setTutorial(true, '💀', '<span class="red-word">Последний шанс потерян!</span> Уровень начинается заново с новыми обманками!');
+    setTimeout(() => {
+      showToast('Ошибки исчерпаны! Новые обманки в Дне 6');
+      resetLevel();
+    }, 1350);
+  }
+});
+
+// =========================================================
+// 5. ПЕРЕТАСКИВАНИЕ КАМНЕЙ (С pointer-events: auto И ЗАЩИТОЙ ЗОЛОТЫХ СЛОТОВ)
+// =========================================================
+function bindStoneDrag(stone) {
+  let startPX = 0, startPY = 0, startLeft = 0, startTop = 0, isDown = false, hasMoved = false;
+  stone.el.addEventListener('pointerdown', (e) => {
+    if (stone.locked || stone.destroyed || isWon) return;
+    ensureAudio(); isDown = true; hasMoved = false;
+    stone.el.setPointerCapture(e.pointerId);
+    startPX = e.clientX; startPY = e.clientY;
+    startLeft = parseFloat(stone.el.style.left); startTop = parseFloat(stone.el.style.top);
+    stonesLayer.style.zIndex = '85';
+    stone.el.classList.remove('state-blue', 'state-gold');
+  });
+  stone.el.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const dx = (e.clientX - startPX) / stageScale, dy = (e.clientY - startPY) / stageScale;
+    if (!hasMoved && Math.hypot(e.clientX - startPX, e.clientY - startPY) > 8) hasMoved = true;
+    if (hasMoved) {
+      stone.el.classList.add('dragging');
+      stone.el.classList.remove('stone-pressed');
+      const nx = Math.max(0, Math.min(STAGE_W - stone.w, startLeft + dx));
+      const ny = Math.max(0, Math.min(STAGE_H - stone.h, startTop + dy));
+      stone.el.style.left = nx + 'px'; stone.el.style.top = ny + 'px';
+      const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+      slots.forEach(sl => {
+        const occ = sl.stoneId ? getStone(sl.stoneId) : null;
+        const lockedSlot = occ && occ.locked;
+        const over = !lockedSlot && cx >= sl.x - 45 && cx <= sl.x + sl.w + 45 && cy >= sl.y - 45 && cy <= sl.y + sl.h + 45;
+        sl.el.classList.toggle('drag-over', over);
+      });
+    }
+  });
+  const finishDrag = (e) => {
+    if (!isDown) return;
+    isDown = false;
+    stonesLayer.style.zIndex = '75';
+    stone.el.classList.remove('dragging');
+    slots.forEach(sl => sl.el.classList.remove('drag-over'));
+    if (e.type === 'pointercancel') {
+      if (stone.slotId) placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+      else returnStoneHomeVisually(stone);
+      updateUIState(); return;
+    }
+
+    if (!hasMoved) {
+      if (stone.slotId) returnStoneHome(stone);
+      else {
+        const emptySlot = slots.find(sl => !sl.stoneId);
+        if (emptySlot) moveStoneToSlot(stone, emptySlot);
+        else snapStoneBackWhereTaken(stone);
+      }
+      showToast('Камень: ' + stone.name);
+      return;
+    }
+
+    const nx = parseFloat(stone.el.style.left), ny = parseFloat(stone.el.style.top);
+    const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+    let bestSlot = null, bestDist = 175;
+    slots.forEach(sl => {
+      const dist = Math.hypot(cx - (sl.x + sl.w / 2), cy - (sl.y + sl.h / 2));
+      if (dist < bestDist) { bestDist = dist; bestSlot = sl; }
+    });
+
+    if (bestSlot) {
+      const occ = bestSlot.stoneId ? getStone(bestSlot.stoneId) : null;
+      if (occ && occ.locked && occ.id !== stone.id) {
+        snapStoneBackWhereTaken(stone);
+        showToast('Этот камень уже закреплён золотом!');
+      } else {
+        moveStoneToSlot(stone, bestSlot);
+      }
+    } else {
+      returnStoneHome(stone);
+    }
+  };
+  stone.el.addEventListener('pointerup', finishDrag);
+  stone.el.addEventListener('pointercancel', finishDrag);
+}
+
+// =========================================================
+// 6. ЖИВОЙ ЭДЕМСКИЙ САД
+// =========================================================
+const cameraWorld = document.getElementById('camera-world');
+const sunLayer = document.getElementById('sun-layer');
+const adamEl = document.getElementById('adam');
+const eveEl  = document.getElementById('eve');
+const wfCanvas = document.getElementById('waterfall-canvas');
+const wfCtx = wfCanvas.getContext('2d');
+const srCanvas = document.getElementById('sun-rays-canvas');
+const srCtx = srCanvas.getContext('2d');
+const efCanvas = document.getElementById('eden-fx-canvas');
+const efCtx = efCanvas.getContext('2d');
+const fxCanvas = document.getElementById('fx-sparks');
+const fxCtx = fxCanvas.getContext('2d');
+
+const clouds = [
+  { el: document.getElementById('c1'),  ax: 14, ay: 2.2, fx: 0.21, fy: 0.29, ph: 0.0 },
+  { el: document.getElementById('c2'),  ax: 16, ay: 2.4, fx: 0.18, fy: 0.26, ph: 1.5 },
+  { el: document.getElementById('c3'),  ax: 18, ay: 2.5, fx: 0.23, fy: 0.31, ph: 2.8 },
+  { el: document.getElementById('c4'),  ax: 15, ay: 2.2, fx: 0.20, fy: 0.28, ph: 4.1 },
+  { el: document.getElementById('c5'),  ax: 13, ay: 2.0, fx: 0.25, fy: 0.33, ph: 0.9 },
+  { el: document.getElementById('c6'),  ax: 17, ay: 2.2, fx: 0.19, fy: 0.27, ph: 3.4 },
+  { el: document.getElementById('c19'), ax: 14, ay: 2.0, fx: 0.24, fy: 0.32, ph: 5.0 }
+];
+
+const hillElements = [
+  { el: document.getElementById('ground'), sx: 56,  sy: 795, ex: 57,  ey: 726, sway: 0 },
+  { el: document.getElementById('b19'),    sx: 432, sy: 901, ex: 433, ey: 832, sway: 2.3, f: 1.35, ph: 0.4 },
+  { el: document.getElementById('b18'),    sx: 810, sy: 897, ex: 811, ey: 828, sway: 2.6, f: 1.25, ph: 1.7 },
+  { el: document.getElementById('b17'),    sx: 693, sy: 887, ex: 694, ey: 818, sway: 2.4, f: 1.42, ph: 2.9 },
+  { el: document.getElementById('b19_2'),  sx: 499, sy: 919, ex: 500, ey: 850, sway: 2.2, f: 1.30, ph: 4.1 },
+  { el: document.getElementById('rock2'),  sx: 724, sy: 932, ex: 725, ey: 863, sway: 0 },
+  { el: document.getElementById('rock3'),  sx: 520, sy: 1012,ex: 521, ey: 943, sway: 0 },
+  { el: document.getElementById('rock1'),  sx: 413, sy: 938, ex: 414, ey: 869, sway: 0 },
+  { el: document.getElementById('grass5'), sx: 169, sy: 823, ex: 170, ey: 754, sway: 3.1, f: 1.55, ph: 0.9 },
+  { el: document.getElementById('grass9'), sx: 225, sy: 872, ex: 226, ey: 803, sway: 2.8, f: 1.48, ph: 2.2 },
+  { el: document.getElementById('b1'),     sx: 390, sy: 964, ex: 391, ey: 895, sway: 2.5, f: 1.20, ph: 3.6 },
+  { el: document.getElementById('grass4'), sx: 281, sy: 892, ex: 282, ey: 823, sway: 2.9, f: 1.38, ph: 4.8 },
+  { el: document.getElementById('b2'),     sx: 269, sy: 1008,ex: 270, ey: 939, sway: 2.2, f: 1.18, ph: 1.1 },
+  { el: document.getElementById('b3'),     sx: 598, sy: 959, ex: 599, ey: 890, sway: 2.4, f: 1.32, ph: 2.5 },
+  { el: document.getElementById('b4'),     sx: 565, sy: 1038,ex: 566, ey: 969, sway: 2.3, f: 1.28, ph: 3.9 },
+  { el: document.getElementById('b5'),     sx: 471, sy: 1049,ex: 472, ey: 980, sway: 2.7, f: 1.50, ph: 5.2 },
+  { el: document.getElementById('b6'),     sx: 833, sy: 932, ex: 834, ey: 863, sway: 2.5, f: 1.36, ph: 0.6 },
+  { el: document.getElementById('b7'),     sx: 758, sy: 928, ex: 759, ey: 859, sway: 2.4, f: 1.22, ph: 1.8 }
+];
+
+const midBushes = [
+  { el: document.getElementById('bu1'), amp: 2.6, f: 1.32, ph: 0.5 },
+  { el: document.getElementById('bu2'), amp: 2.4, f: 1.24, ph: 2.1 },
+  { el: document.getElementById('bu5'), amp: 2.8, f: 1.45, ph: 3.7 },
+  { el: document.getElementById('b12'), amp: 2.5, f: 1.18, ph: 5.0 }
+];
+
+const animals = [
+  { el: document.getElementById('deer'),    sx: 355, sy: 584, sw: 210, sh: 338, ex: 199, ey: 505, ew: 210, eh: 338, hop: 7,  ph: 0.3, delay: 0.05 },
+  { el: document.getElementById('lion'),    sx: 228, sy: 663, sw: 268, sh: 268, ex: 79,  ey: 582, ew: 268, eh: 268, hop: 8,  ph: 1.5, delay: 0.10 },
+  { el: document.getElementById('sheep'),   sx: 460, sy: 826, sw: 124, sh: 133, ex: 285, ey: 759, ew: 124, eh: 133, hop: 12, ph: 2.7, delay: 0.08 },
+  { el: document.getElementById('elefant'), sx: 546, sy: 642, sw: 398, sh: 292, ex: 677, ey: 590, ew: 379, eh: 309, hop: 6,  ph: 3.9, delay: 0.12 },
+  { el: document.getElementById('bunny'),   sx: 598, sy: 813, sw: 100, sh: 131, ex: 669, ey: 750, ew: 100, eh: 131, hop: 22, ph: 5.1, delay: 0.06 }
+];
+
+const wfDrops = Array.from({ length: 24 }, () => ({
+  x: 696 + Math.random() * 64, y: 445 + Math.random() * 215,
+  vy: 140 + Math.random() * 90, len: 18 + Math.random() * 24, a: 0.25 + Math.random() * 0.45
+}));
+const wfMist = Array.from({ length: 16 }, () => ({
+  x: 690 + Math.random() * 80, y: 655 + Math.random() * 28,
+  r: 14 + Math.random() * 18, vy: -14 - Math.random() * 16, vx: (Math.random() - 0.5) * 18,
+  age: Math.random(), dur: 1.1 + Math.random() * 0.9
+}));
+
+const edenMotes = Array.from({ length: 42 }, () => ({
+  x: 410 + Math.random() * 320, y: 280 + Math.random() * 520,
+  vy: -0.35 - Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.4,
+  r: 2.5 + Math.random() * 4.5, ph: Math.random() * Math.PI * 2
+}));
+
+function launchGuideSparks(x0, y0, x1, y1, count = 14, onArrive = null) {
+  let done = false;
+  for (let i = 0; i < count; i++) {
+    activeSparks.push({
+      mode: 'guide', t: -i * 0.038, dur: 0.78 + Math.random() * 0.16,
+      x0: x0 + (Math.random() - 0.5) * 90, y0: y0 + (Math.random() - 0.5) * 45,
+      cx: (x0 + x1) / 2 + (Math.random() - 0.5) * 260, cy: Math.min(y0, y1) - 180 + (Math.random() - 0.5) * 140,
+      x1: x1 + (Math.random() - 0.5) * 28, y1: y1 + (Math.random() - 0.5) * 28,
+      r: 5 + Math.random() * 6.5,
+      onDone: (!done && i === count - 1) ? () => {
+        done = true;
+        for (let b = 0; b < 18; b++) {
+          const a = Math.random() * Math.PI * 2, spd = 1.8 + Math.random() * 5.0;
+          activeSparks.push({ mode: 'burst', x: x1, y: y1, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.0, life: 1.0, r: 3.5 + Math.random() * 5.0 });
+        }
+        if (onArrive) onArrive();
+      } : null
+    });
+  }
+}
+
+let edenRevealActive = false;
+let edenRevealStart = 0;
+
+function triggerVictory() {
+  isWon = true;
+  if (isKeyOpen) toggleKeyWindow(false);
+  btnCheck.classList.remove('ready', 'tut-pulse');
+  btnKey.classList.remove('tut-pulse');
+  playWinTriumph();
+
+  if (!gameState.completedDays) gameState.completedDays = [];
+  if (!gameState.completedDays.includes(6)) gameState.completedDays.push(6);
+  writeLocalState();
+  sendBridge({ type: 'GAME_COMPLETE_PUZZLE_DAY', day: 6 });
+
+  const extras = stones.filter(s => s.extra && !s.destroyed);
+  setTutorial(true, '✨', '<b>Золотое свечение!</b> Земля преображается — в Эдемском саду появляются Адам и Ева!', false);
+  extras.forEach((ex, i) => setTimeout(() => shatterAndDropStone(ex), 200 + i * 160));
+
+  setTimeout(() => {
+    if (!isWon) return;
+    launchGuideSparks(540, 1495, 861, 112, 12, () => {
+      updateMusicBtnState();
+      showToast('♪ Открыта Мелодия Дня 6!');
+    });
+    launchGuideSparks(540, 1495, 565, 590, 16, null);
+  }, 380);
+
+  setTimeout(() => {
+    if (!isWon) return;
+    stageEl.classList.add('ui-hidden');
+    cameraWorld.classList.add('zoom-eden');
+    edenRevealActive = true;
+    edenRevealStart = performance.now();
+  }, 1050);
+
+  setTimeout(() => {
+    if (isWon) victoryCard.classList.add('show');
+  }, 3950);
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+let lastTime = performance.now();
+
+function renderLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const sec = now * 0.001;
+  const tRev = edenRevealActive ? Math.max(0, (now - edenRevealStart) / 1000) : 0;
+
+  clouds.forEach(c => {
+    const dx = Math.sin(sec * c.fx + c.ph) * c.ax, dy = Math.cos(sec * c.fy + c.ph) * c.ay;
+    c.el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+  });
+
+  wfCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  wfDrops.forEach(d => {
+    d.y += d.vy * dt;
+    if (d.y > 670) { d.y = 440; d.x = 696 + Math.random() * 64; }
+    const g = wfCtx.createLinearGradient(d.x, d.y, d.x, d.y + d.len);
+    g.addColorStop(0, 'rgba(220, 250, 255, 0)');
+    g.addColorStop(0.5, `rgba(235, 252, 255, ${d.a})`);
+    g.addColorStop(1, 'rgba(180, 235, 255, 0)');
+    wfCtx.strokeStyle = g;
+    wfCtx.lineWidth = 3.2;
+    wfCtx.beginPath(); wfCtx.moveTo(d.x, d.y); wfCtx.lineTo(d.x, d.y + d.len); wfCtx.stroke();
+  });
+  wfMist.forEach(m => {
+    m.age += dt / m.dur;
+    if (m.age >= 1) { m.age = 0; m.x = 690 + Math.random() * 80; m.y = 665 + Math.random() * 20; }
+    const mx = m.x + m.vx * m.age, my = m.y + m.vy * m.age;
+    const al = Math.sin(m.age * Math.PI) * 0.34;
+    const rad = m.r * (0.7 + 0.6 * m.age);
+    const g = wfCtx.createRadialGradient(mx, my, 0, mx, my, rad);
+    g.addColorStop(0, `rgba(240, 252, 255, ${al})`);
+    g.addColorStop(1, 'rgba(200, 240, 255, 0)');
+    wfCtx.fillStyle = g; wfCtx.beginPath(); wfCtx.arc(mx, my, rad, 0, Math.PI * 2); wfCtx.fill();
+  });
+
+  const hillP = edenRevealActive ? easeInOutCubic(clamp01(tRev / 1.35)) : 0;
+  hillElements.forEach(h => {
+    const cx = h.sx + (h.ex - h.sx) * hillP;
+    const cy = h.sy + (h.ey - h.sy) * hillP;
+    h.el.style.left = cx.toFixed(1) + 'px';
+    h.el.style.top  = cy.toFixed(1) + 'px';
+    if (h.sway > 0) {
+      const rot = Math.sin(sec * h.f + h.ph) * h.sway + Math.sin(sec * h.f * 1.9 + h.ph) * (h.sway * 0.25);
+      h.el.style.transform = `rotate(${rot.toFixed(2)}deg)`;
+    }
+  });
+  midBushes.forEach(b => {
+    const rot = Math.sin(sec * b.f + b.ph) * b.amp;
+    b.el.style.transform = `rotate(${rot.toFixed(2)}deg)`;
+  });
+
+  animals.forEach(a => {
+    const ap = edenRevealActive ? easeInOutCubic(clamp01((tRev - a.delay) / 1.35)) : 0;
+    const stepArc = edenRevealActive && ap > 0 && ap < 1 ? Math.abs(Math.sin(ap * Math.PI * 2.5)) * a.hop : 0;
+    const cx = a.sx + (a.ex - a.sx) * ap;
+    const cy = a.sy + (a.ey - a.sy) * ap - stepArc;
+    const cw = a.sw + (a.ew - a.sw) * ap;
+    const ch = a.sh + (a.eh - a.sh) * ap;
+    const breath = 1 + 0.012 * Math.sin(sec * 1.8 + a.ph);
+    a.el.style.left   = cx.toFixed(1) + 'px';
+    a.el.style.top    = cy.toFixed(1) + 'px';
+    a.el.style.width  = cw.toFixed(1) + 'px';
+    a.el.style.height = ch.toFixed(1) + 'px';
+    a.el.style.transform = `scaleY(${breath.toFixed(4)})`;
+  });
+
+  srCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  efCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  const SUN_X = 716.5, SUN_Y = 199;
+  const sunGlow = 20 + 10 * Math.sin(sec * 2.0);
+  sunLayer.style.transform = `scale(${(1 + 0.028 * Math.sin(sec * 1.7)).toFixed(3)})`;
+  sunLayer.style.filter = `drop-shadow(0 0 ${sunGlow.toFixed(0)}px rgba(255, 215, 95, 0.9))`;
+
+  const sunAlpha = (edenRevealActive ? 1.0 : 0.72) * (0.86 + 0.14 * Math.sin(sec * 1.8));
+  const aura = srCtx.createRadialGradient(SUN_X, SUN_Y, 15, SUN_X, SUN_Y, 440);
+  aura.addColorStop(0, `rgba(255, 246, 195, ${0.42 * sunAlpha})`);
+  aura.addColorStop(0.5, `rgba(255, 212, 115, ${0.15 * sunAlpha})`);
+  aura.addColorStop(1, 'rgba(255, 190, 90, 0)');
+  srCtx.fillStyle = aura; srCtx.beginPath(); srCtx.arc(SUN_X, SUN_Y, 440, 0, Math.PI * 2); srCtx.fill();
+
+  srCtx.save();
+  srCtx.translate(SUN_X, SUN_Y);
+  srCtx.rotate(sec * 0.06);
+  for (let i = 0; i < 12; i++) {
+    srCtx.rotate((Math.PI * 2) / 12);
+    const len = 520 + 40 * Math.sin(sec * 1.3 + i);
+    const g = srCtx.createLinearGradient(0, 0, len, 0);
+    g.addColorStop(0, `rgba(255, 242, 185, ${0.26 * sunAlpha})`);
+    g.addColorStop(0.55, `rgba(255, 205, 105, ${0.09 * sunAlpha})`);
+    g.addColorStop(1, 'rgba(255, 185, 80, 0)');
+    srCtx.fillStyle = g;
+    srCtx.beginPath(); srCtx.moveTo(0, -10); srCtx.lineTo(len, -58); srCtx.lineTo(len, 58); srCtx.lineTo(0, 10); srCtx.closePath(); srCtx.fill();
+  }
+  srCtx.restore();
+
+  if (edenRevealActive) {
+    const beamEnv = Math.sin(clamp01((tRev - 0.55) / 2.2) * Math.PI) * 0.72;
+    if (beamEnv > 0.01) {
+      const bg = efCtx.createLinearGradient(565, 120, 565, 810);
+      bg.addColorStop(0, 'rgba(255, 246, 195, 0)');
+      bg.addColorStop(0.35, `rgba(255, 236, 165, ${beamEnv * 0.45})`);
+      bg.addColorStop(0.8, `rgba(255, 224, 135, ${beamEnv * 0.55})`);
+      bg.addColorStop(1, 'rgba(255, 210, 110, 0)');
+      efCtx.fillStyle = bg;
+      efCtx.beginPath();
+      efCtx.moveTo(475, 120); efCtx.lineTo(655, 120);
+      efCtx.lineTo(745, 810); efCtx.lineTo(385, 810);
+      efCtx.closePath(); efCtx.fill();
+    }
+
+    const adamP = easeOutCubic(clamp01((tRev - 0.80) / 1.25));
+    const eveP  = easeOutCubic(clamp01((tRev - 1.00) / 1.25));
+    const adamSc = 0.88 + 0.12 * adamP;
+    const eveSc  = 0.88 + 0.12 * eveP;
+    const adamGlow = (1 - adamP) * 28 + 6;
+    const eveGlow  = (1 - eveP)  * 28 + 6;
+
+    adamEl.style.opacity = adamP.toFixed(3);
+    adamEl.style.transform = `translate3d(0, ${(18 * (1 - adamP)).toFixed(1)}px, 0) scale(${adamSc.toFixed(4)})`;
+    adamEl.style.filter = `drop-shadow(0 0 ${adamGlow.toFixed(0)}px rgba(255, 225, 130, 0.8))`;
+
+    eveEl.style.opacity = eveP.toFixed(3);
+    eveEl.style.transform = `translate3d(0, ${(18 * (1 - eveP)).toFixed(1)}px, 0) scale(${eveSc.toFixed(4)})`;
+    eveEl.style.filter = `drop-shadow(0 0 ${eveGlow.toFixed(0)}px rgba(255, 225, 130, 0.8))`;
+
+    const dustFade = clamp01((tRev - 0.5) / 1.2);
+    edenMotes.forEach(m => {
+      m.x += m.vx + Math.sin(sec * 1.4 + m.ph) * 0.35; m.y += m.vy;
+      if (m.y < 140) { m.y = 810; m.x = 400 + Math.random() * 340; }
+      const a = (0.28 + 0.55 * Math.sin(sec * 2.4 + m.ph)) * dustFade;
+      const g = efCtx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.6);
+      g.addColorStop(0, `rgba(255, 248, 200, ${Math.max(0, a)})`);
+      g.addColorStop(1, 'rgba(255, 210, 115, 0)');
+      efCtx.fillStyle = g; efCtx.beginPath(); efCtx.arc(m.x, m.y, m.r * 2.6, 0, Math.PI * 2); efCtx.fill();
+    });
+  }
+
+  if (!isWon) {
+    fires.forEach(f => {
+      if (!f.alive || f.el.classList.contains('flashing')) return;
+      const sx = 1 + 0.045 * Math.sin(sec * 7.2 + f.ph);
+      const sy = 1 + 0.065 * Math.cos(sec * 8.6 + f.ph * 1.4);
+      const rot = 2.8 * Math.sin(sec * 5.8 + f.ph * 0.8);
+      const glow = 12 + 8 * Math.sin(sec * 9.5 + f.ph);
+      f.el.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+      f.el.style.filter = `drop-shadow(0 0 ${glow.toFixed(0)}px rgba(255, 165, 45, 0.85))`;
+    });
+  }
+
+  for (let i = fallingStones.length - 1; i >= 0; i--) {
+    const f = fallingStones[i];
+    f.vy += 1.85; f.x += f.vx; f.y += f.vy; f.rot += f.vRot;
+    f.scale = Math.max(0.75, f.scale - 0.004);
+    f.el.style.left = f.x + 'px'; f.el.style.top = f.y + 'px';
+    f.el.style.transform = `rotate(${f.rot}deg) scale(${f.scale})`;
+    if (f.y > 2650) {
+      if (f.el.parentNode) f.el.parentNode.removeChild(f.el);
+      fallingStones.splice(i, 1);
+    }
+  }
+
+  fxCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  for (let i = activeSparks.length - 1; i >= 0; i--) {
+    const sp = activeSparks[i];
+    if (sp.mode === 'guide') {
+      sp.t += dt / sp.dur;
+      if (sp.t < 0) continue;
+      if (sp.t >= 1) {
+        const cb = sp.onDone; activeSparks.splice(i, 1); if (cb) cb(); continue;
+      }
+      const u = 1 - sp.t;
+      const px = u*u*sp.x0 + 2*u*sp.t*sp.cx + sp.t*sp.t*sp.x1;
+      const py = u*u*sp.y0 + 2*u*sp.t*sp.cy + sp.t*sp.t*sp.y1;
+      const al = Math.sin(sp.t * Math.PI);
+      const g = fxCtx.createRadialGradient(px, py, 0, px, py, sp.r * 3);
+      g.addColorStop(0, `rgba(255, 248, 210, ${al})`);
+      g.addColorStop(0.4, `rgba(255, 195, 85, ${al * 0.7})`);
+      g.addColorStop(1, 'rgba(255, 170, 50, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(px, py, sp.r * 3, 0, Math.PI * 2); fxCtx.fill();
+    } else if (sp.mode === 'ember') {
+      sp.x += sp.vx + Math.sin(sec * 8 + sp.wobblePh) * 1.1; sp.y += sp.vy; sp.vy *= 0.98; sp.life -= dt * sp.decay;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const rad = Math.max(1, sp.r * (0.4 + 0.8 * sp.life));
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, rad * 2.4);
+      g.addColorStop(0, `rgba(255, 240, 175, ${sp.life})`);
+      g.addColorStop(0.45, `rgba(255, 130, 35, ${sp.life * 0.85})`);
+      g.addColorStop(1, 'rgba(180, 40, 10, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, rad * 2.4, 0, Math.PI * 2); fxCtx.fill();
+    } else if (sp.mode === 'smoke') {
+      sp.x += sp.vx + Math.sin(sec * 3.5 + sp.wobblePh) * 0.7; sp.y += sp.vy; sp.r += dt * 26; sp.life -= dt * sp.decay;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const al = Math.sin(sp.life * Math.PI) * 0.38;
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r);
+      g.addColorStop(0, `rgba(205, 195, 185, ${al})`);
+      g.addColorStop(0.6, `rgba(130, 135, 150, ${al * 0.55})`);
+      g.addColorStop(1, 'rgba(80, 90, 110, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); fxCtx.fill();
+    } else {
+      sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.12; sp.life -= dt * 1.1;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r * 2.5);
+      g.addColorStop(0, `rgba(255, 250, 220, ${sp.life})`);
+      g.addColorStop(1, 'rgba(255, 185, 70, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, sp.r * 2.5, 0, Math.PI * 2); fxCtx.fill();
+    }
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+// =========================================================
+// 7. СБРОС, КНОПКИ, МОДАЛКИ И НАСТРОЙКИ
+// =========================================================
+function resetLevel() {
+  isWon = false;
+  edenRevealActive = false;
+  flamesLeft = 3;
+  hintsLeft = 1;
+  lampCountEl.textContent = hintsLeft;
+  if (isKeyOpen) toggleKeyWindow(false);
+
+  fires.forEach(f => {
+    f.alive = true;
+    f.el.classList.remove('flashing', 'extinguished');
+    f.el.style.opacity = '';
+  });
+
+  cameraWorld.classList.remove('zoom-eden');
+  adamEl.style.opacity = '0'; adamEl.style.transform = '';
+  eveEl.style.opacity  = '0'; eveEl.style.transform  = '';
+
+  victoryCard.classList.remove('show');
+  stageEl.classList.remove('ui-hidden');
+  document.getElementById('btn-return-victory').classList.remove('show');
+
+  initDeck();
+  updateMusicBtnState();
+  updateUIState();
+}
+
+document.getElementById('btn-reload').addEventListener('click', () => {
+  if (isWon) return;
+  playStoneClack(120);
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    if (st.destroyed) return;
+    if (!st.locked) { st.slotId = null; st.el.classList.remove('state-blue'); returnStoneHomeVisually(st); }
+    else getSlot(st.slotId).stoneId = st.id;
+  });
+  updateUIState();
+});
+
+function toggleWatchMode() {
+  const showCard = !victoryCard.classList.contains('show');
+  victoryCard.classList.toggle('show', showCard);
+  document.getElementById('btn-return-victory').classList.toggle('show', !showCard);
+}
+
+document.querySelectorAll('.glif-hit').forEach(g => {
+  g.addEventListener('click', () => { playStoneClack(210); showToast(g.dataset.title); });
+});
+document.getElementById('btn-book').addEventListener('click', () => { playStoneClack(180); document.getElementById('modal-book').classList.add('open'); });
+document.getElementById('btn-settings').addEventListener('click', () => { playStoneClack(160); applySyncedSettings(); document.getElementById('modal-settings').classList.add('open'); });
+document.getElementById('btn-back').addEventListener('click', () => { playStoneClack(140); goToEarth(false); });
+document.getElementById('btn-music').addEventListener('click', openMusicFromTopBtn);
+
+function pushSettingPatch(patch) {
+  gameState.settings = { ...gameState.settings, ...patch };
+  writeLocalState();
+  sendBridge({ type: 'GAME_UPDATE_SETTINGS', patch });
+}
+
+document.getElementById('set-sfx').addEventListener('change', e => { sfxEnabled = e.target.checked; pushSettingPatch({ sfxEnabled }); });
+document.getElementById('set-tut').addEventListener('change', e => { tutEnabled = e.target.checked; pushSettingPatch({ tutorialEnabled: tutEnabled }); updateUIState(); });
+document.getElementById('set-music-bonus').addEventListener('change', e => { pushSettingPatch({ autoBonusMelody: e.target.checked }); });
+function onMusicVolumeInput(e) {
+  const pct = Number(e.target.value), v = Math.max(0, Math.min(1, pct / 100));
+  document.getElementById('val-music-volume').textContent = pct + '%';
+  pushSettingPatch({ musicVolume: v });
+  window.dispatchEvent(new CustomEvent('bible:bgmusicvolume', { detail: { volume: v } }));
+}
+document.getElementById('set-music-volume').addEventListener('input', onMusicVolumeInput);
+document.getElementById('set-music-volume').addEventListener('change', onMusicVolumeInput);
+
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+initDeck();
+applySyncedSettings();
+if (isEmbedded) sendBridge({ type: 'SCENE_READY', scene: 'day6' });
+requestAnimationFrame(renderLoop);
+</script>
+<link rel="stylesheet" href="../../tutorial-focus.css">
+<script src="../../tutorial-focus.js"></script>
+</body>
+</html>
