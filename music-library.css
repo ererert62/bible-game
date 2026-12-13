@@ -1,0 +1,19 @@
+.melody-overlay { position:absolute; inset:0; z-index:520; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(4,9,20,.76); backdrop-filter:blur(12px); color:#f4e8d2; font-family:Georgia,serif; }
+.melody-overlay.open { display:flex; }
+.melody-card { width:100%; max-height:84%; overflow:auto; background:linear-gradient(145deg,rgba(31,38,55,.97),rgba(13,23,39,.98)); border:1px solid rgba(220,192,142,.38); border-radius:26px; padding:26px; box-shadow:0 25px 80px rgba(0,0,0,.42); }
+.melody-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.melody-head h2 { font-size:25px; margin:0; font-weight:normal; color:#efcf95; }
+.melody-close { border:0; background:transparent; font:22px Georgia; color:#eee1c9; padding:8px; cursor:pointer; }
+.melody-card p { color:#bec5cf; font-size:16px; line-height:1.7; }
+.melody-card input { width:100%; padding:14px; font:18px Georgia; border:1px solid #645c51; border-radius:12px; color:#fff2de; background:#111c2d; user-select:text; -webkit-user-select:text; }
+.melody-entry { padding:20px 0; border-bottom:1px solid rgba(228,211,178,.13); }
+.melody-entry h3 { font-size:20px; font-weight:normal; margin:0 0 8px; }
+.melody-meta { font:13px Georgia; color:#aab7c8; margin-bottom:14px; line-height:1.6; }
+.melody-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.melody-actions button,.melody-main { font:15px Georgia; color:#f9e9c9; border:1px solid rgba(224,197,146,.4); border-radius:18px; padding:10px 15px; background:rgba(170,137,79,.13); cursor:pointer; }
+.melody-actions button:disabled { opacity:.45; cursor:wait; }
+.melody-main { background:linear-gradient(120deg,#ae8249,#78562f); font-size:18px; padding:14px 22px; margin-top:18px; }
+#chapter-complete .melody-card { text-align:center; padding:42px 30px; }
+#chapter-complete h2 { font-size:36px; line-height:1.3; font-weight:normal; color:#f2d6a1; margin:18px 0; }
+.chapter-eyebrow { font-size:12px; letter-spacing:3px; color:#c6b087; text-transform:uppercase; }
+.chapter-ornament { width:90px; height:90px; border-radius:50%; margin:0 auto 25px; background:radial-gradient(circle,#fff4c9 0%,#f6d27c 6%,rgba(232,190,107,.3) 22%,transparent 70%); box-shadow:0 0 50px rgba(228,190,112,.13); }

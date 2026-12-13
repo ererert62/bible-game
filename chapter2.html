@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 2 — За пределами Эдема</title>
+<script src="bg_music.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Georgia,serif;color:#eee4d1;background:#08101c}body{min-height:100vh;display:grid;place-items:center;overflow:auto}.scene{position:fixed;inset:0;background:linear-gradient(180deg,rgba(7,13,21,.24),rgba(7,13,21,.88)),url('tutorial/7day/7day.png') center top/cover;opacity:.6;pointer-events:none}.light{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 15%,rgba(236,196,120,.13),transparent 55%);pointer-events:none}.chapter{position:relative;width:min(620px,100%);padding:58px 26px}.eyebrow{font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#d0b98b}h1{font-size:clamp(34px,7vw,52px);font-weight:normal;line-height:1.2;margin:22px 0}p{font-size:17px;line-height:1.85;color:#c8c8c5}.rule{height:1px;background:linear-gradient(90deg,#b69762,transparent);margin:28px 0}.story{margin:12px 0;background:rgba(12,23,35,.78);border:1px solid rgba(198,177,133,.24);border-radius:18px;overflow:hidden}.story summary{cursor:pointer;list-style:none;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:20px}.story summary small{font-size:12px;color:#b7b8b8}.story p{font-size:16px;padding:0 22px 8px;margin-top:0}.note{font-size:14px;color:#acb6bf}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}button{padding:14px 22px;border:1px solid rgba(211,183,127,.45);border-radius:24px;color:#f0e6d2;background:rgba(149,113,55,.2);font:16px Georgia;cursor:pointer}button:hover{background:rgba(149,113,55,.32)}.chapter{animation:arrive .8s ease both}@keyframes arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.chapter{animation:none}}
+</style>
+</head>
+<body><div class="scene"></div><div class="light"></div>
+<main class="chapter"><div class="eyebrow">Глава 2 · Вступление</div><h1>За пределами<br>Эдема</h1><p>Сотворение мира завершено. Следующая глава продолжит историю человека: от сада Эдема к первым семьям и дороге к потопу.</p><div class="rule"></div>
+<details class="story"><summary><span>01 · Сад и выбор</span><small>История главы</small></summary><p>История Адама и Евы, выбора и жизни за пределами сада. Это первая часть будущей игровой главы.</p></details>
+<details class="story"><summary><span>02 · Каин и Авель</span><small>История главы</small></summary><p>История двух братьев и ответственности человека перед ближним. Здесь появится следующий набор сюжетных задач.</p></details>
+<details class="story"><summary><span>03 · Перед потопом</span><small>История главы</small></summary><p>Продолжение истории первых поколений и переход к главе о Ное.</p></details>
+<p class="note">В этой версии доступно вступление. Игровые уровни второй главы ещё не входят в исходный проект и будут добавлены отдельно. Дни первой главы и Музыка Творения остаются доступны в меню.</p>
+<div class="actions"><button onclick="navigate('earth',true)">Главы и дни</button><button onclick="navigate('music',false)">Музыка Творения</button></div></main>
+<script>
+function navigate(target,openChapters){if(parent!==window)parent.postMessage({type:'GAME_NAVIGATE',target,openChapters,from:'menu',day:7},'*');else location.href=target==='music'?'tutorial/1day/music.html?day=7&from=menu':'earth/index.html?chapters=1';}
+if(parent!==window)parent.postMessage({type:'SCENE_READY',scene:'chapter2'},'*');
+</script></body></html>

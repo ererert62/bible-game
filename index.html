@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — Библейская игра</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040914;
+      overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: #f6ead6;
+    }
+    #game-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #040914;
+      opacity: 0;
+      transition: opacity 0.42s ease;
+    }
+    #game-frame.visible { opacity: 1; }
+
+    /* Экран-заглушка для ещё не добавленных дней (День 2..7) */
+    #coming-soon-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 30%, #162848 0%, #040914 82%);
+    }
+    #coming-soon-overlay.open { display: flex; }
+    .soon-card {
+      max-width: 440px;
+      width: 100%;
+      background: rgba(14, 24, 44, 0.96);
+      border: 2.5px solid #e0a97b;
+      border-radius: 28px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+    }
+    .soon-badge {
+      display: inline-block;
+      color: #ffd670;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .soon-card h2 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      color: #fff6e4;
+    }
+    .soon-card p {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #c8d7ee;
+    }
+    .soon-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .soon-btn {
+      background: linear-gradient(180deg, #df995b, #b66838);
+      color: #fff;
+      border: 2px solid #f7ebd7;
+      border-radius: 30px;
+      padding: 13px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .soon-btn.sec {
+      background: #1c2f4f;
+      border-color: rgba(224, 169, 123, 0.65);
+    }
+    .soon-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+<audio id="bg-music" src="background.mp3" loop preload="auto"></audio>
+<iframe id="game-frame" allow="autoplay"></iframe>
+
+<div id="coming-soon-overlay">
+  <div class="soon-card">
+    <div class="soon-badge" id="soon-badge">✦ СКОРО ✦</div>
+    <h2 id="soon-title">День 2 — Небесная Твердь</h2>
+    <p id="soon-desc">
+      Этот уровень появится в своей папке <b>tutorial/Nday/</b> (файл <b>Nday.html</b>).
+      А пока можно вернуться в главное меню, потворить в Музыке или открыть Ковчег Ноя.
+    </p>
+    <div class="soon-btns">
+      <button class="soon-btn" onclick="openRoute('earth')">🏠 В главное меню</button>
+      <button class="soon-btn sec" onclick="openRoute('noah')">⛵ Открыть Ковчег Ноя</button>
+      <button class="soon-btn sec" onclick="openRoute('music', { from: 'menu', day: state.currentMusicDay })">🎵 Перейти в Музыку</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ==========================================================
+  // ПУТИ КО ВСЕМ СЦЕНАМ (меняйте здесь при переносе папок)
+  // ==========================================================
+  const ROUTES = {
+    start: 'start/start.html',
+    earth: 'earth/index.html',
+    music: 'tutorial/1day/music.html', // Когда перенесёте в папку play/, замените на 'play/music.html'
+    noah:  'noah/noah.html',
+    chapter2: 'chapter2.html',
+    days: {
+      1: 'tutorial/1day/1day.html',
+      2: 'tutorial/2day/2day.html',
+      3: 'tutorial/3day/3day.html',
+      4: 'tutorial/4day/4day.html',
+      5: 'tutorial/5day/5day.html',
+      6: 'tutorial/6day/6day.html',
+      7: 'tutorial/7day/7day.html'
+      // Для нового дня достаточно положить папку tutorial/Nday/ с файлом Nday.html
+    }
+  };
+
+  const DAY_TITLES = {
+    2: 'День 2 — Небесная Твердь',
+    3: 'День 3 — Суша, Моря и Растения',
+    4: 'День 4 — Светила Небесные',
+    5: 'День 5 — Рыбы и Птицы',
+    6: 'День 6 — Звери и Человек',
+    7: 'День 7 — День Покоя'
+  };
+
+  const SAVE_KEY = 'xuni_bible_game_v1';
+
+  function makeDefaultState() {
+    return {
+      completedDays: [],          // какие дни пазлов пройдены, напр. [1]
+      currentPuzzleDay: 1,        // текущий доступный день пазлов (1..7)
+      completedMusicDays: [],     // какие дни музыки пройдены, напр. [1]
+      currentMusicDay: 1,       // день музыки, на котором игрок остановился
+      musicExtraShown: {},        // { "2": 1 } - сколько нот открыто фонарём в каждом дне
+      bonusCreateNotes: 0,        // доп. ноты за Ноя и др. главы (не за дни 1..7)
+      completedSpecials: [],      // напр. ['noah'] чтобы не фармить награду
+      savedCustomMelody: null,    // своя сохранённая мелодия в режиме "Создать"
+      melodyLibrary: [],
+      customMusicDraft: null,
+      chapterOneCompleted: false,
+      settings: {
+        sfxEnabled: true,
+        vibrationEnabled: true,
+        tutorialEnabled: true,
+        autoBonusMelody: false,
+        tutMusicEnabled: true,
+        musicVolume: 0.7,           // громкость ТОЛЬКО фоновой музыки (background.mp3)
+        questInstrument: null,
+        createInstrument: null
+      }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return makeDefaultState();
+      const p = JSON.parse(raw);
+      const def = makeDefaultState();
+      return {
+        ...def,
+        ...p,
+        settings: { ...def.settings, ...(p.settings || {}) }
+      };
+    } catch (_) {
+      return makeDefaultState();
+    }
+  }
+
+  let state = loadState();
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  window.state = state;
+
+  // ==========================================================
+  // ФОНОВАЯ МУЗЫКА (background.mp3 в корне проекта)
+  // Играет с самого запуска, не прерывается при смене сцен в iframe.
+  // Затихает до 10% в music.html и возвращается при продолжении игры.
+  // Ползунок в настройках меняет ТОЛЬКО громкость этого файла.
+  // ==========================================================
+  const bgAudio = document.getElementById('bg-music');
+  const BG_DUCK_LEVEL = 0.1;
+  let bgBaseVolume = clampVolume(state.settings.musicVolume);
+  let bgDucked = false;
+  let bgFadeTimer = null;
+  let bgStarted = false;
+
+  function clampVolume(v) {
+    const n = Number(v);
+    return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.7;
+  }
+  function bgTargetVolume() {
+    return bgBaseVolume * (bgDucked ? BG_DUCK_LEVEL : 1);
+  }
+  function fadeBgTo(target, duration = 900) {
+    if (bgFadeTimer) { clearInterval(bgFadeTimer); bgFadeTimer = null; }
+    const from = bgAudio.volume;
+    if (Math.abs(from - target) < 0.001) { bgAudio.volume = target; return; }
+    const t0 = performance.now();
+    bgFadeTimer = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / Math.max(1, duration));
+      bgAudio.volume = Math.max(0, Math.min(1, from + (target - from) * k));
+      if (k >= 1) { clearInterval(bgFadeTimer); bgFadeTimer = null; }
+    }, 30);
+  }
+  function startBgMusic() {
+    if (!bgStarted && !bgFadeTimer) bgAudio.volume = bgTargetVolume();
+    if (!bgAudio.paused) return;
+    const p = bgAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => { bgStarted = true; }).catch(() => { /* ждём первого касания */ });
+    }
+    // Повторяем попытку на каждом сообщении/жесте, пока автозапуск не разрешён
+  }
+  function setMusicDuck(ducked) {
+    if (bgDucked === ducked) return;
+    bgDucked = ducked;
+    fadeBgTo(bgTargetVolume(), ducked ? 1000 : 1200);
+  }
+  function setMusicVolume(v) {
+    bgBaseVolume = clampVolume(v);
+    fadeBgTo(bgTargetVolume(), 260);
+  }
+
+  bgAudio.addEventListener('error', () => { /* файл отсутствует — игра работает без музыки */ });
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev =>
+    document.addEventListener(ev, startBgMusic, { capture: true, passive: true })
+  );
+  startBgMusic();
+
+  const frame = document.getElementById('game-frame');
+  const soonOverlay = document.getElementById('coming-soon-overlay');
+  let navContext = { from: 'boot', day: 1, openChapters: false };
+
+  function syncChildFrame() {
+    if (!frame.contentWindow) return;
+    frame.contentWindow.postMessage({
+      type: 'GAME_STATE_SYNC',
+      state,
+      context: navContext
+    }, '*');
+  }
+
+  function getMaxUnlockedMusicDay() {
+    if (!state.completedDays || state.completedDays.length === 0) return 1;
+    return Math.min(7, Math.max(...state.completedDays));
+  }
+
+  function showComingSoon(d, custom) {
+    document.getElementById('soon-badge').textContent = custom ? '✦ СКОРО ✦' : `✦ ДЕНЬ ${d} ИЗ 7 ✦`;
+    document.getElementById('soon-title').textContent = custom ? custom.title : (DAY_TITLES[d] || `День ${d}`);
+    document.getElementById('soon-desc').innerHTML = custom ? custom.desc :
+      `Этот уровень появится в папке <b>tutorial/${d}day/</b> (файл <b>${d}day.html</b>). ` +
+      `А пока можно вернуться в главное меню, потворить в Музыке или открыть Ковчег Ноя.`;
+    soonOverlay.classList.add('open');
+    // Игра продолжилась — возвращаем фоновую музыку на полную громкость
+    setMusicDuck(false);
+  }
+
+  // Если html очередного дня ещё не положили в папку — показываем заглушку,
+  // а не пустой iframe с 404. На file:// и серверах без CORS считаем файл существующим.
+  async function dayFileExists(url) {
+    try {
+      const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+      return res.ok;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  let transitionCover = null;
+  function navigateTo(url, nextContext) {
+    if (url === ROUTES.earth && /start\/start\.html/.test(frame.src)) {
+      try {
+        const source = frame.contentDocument.getElementById('scene');
+        const cover = document.createElement('img');
+        cover.src = source.toDataURL('image/png');
+        cover.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#040914;z-index:40;pointer-events:none;transition:opacity .8s ease;';
+        transitionCover?.remove(); transitionCover=cover; document.body.appendChild(cover);
+      } catch (_) { /* Canvas capture may be unavailable on file://. */ }
+    }
+    navContext = nextContext;
+
+    // В экране подбора мелодии фоновая музыка уходит на 10%,
+    // при продолжении игры (любая другая сцена) — возвращается.
+    setMusicDuck(url === ROUTES.music);
+    startBgMusic();
+
+    frame.classList.remove('visible');
+    setTimeout(() => {
+      frame.src = url;
+    }, 240);
+  }
+
+  window.openRoute = function(target, ctx = {}) {
+    soonOverlay.classList.remove('open');
+
+    let url = null;
+    let nextContext = { ...ctx };
+    if ((target === 'music' || target === 'day') && navContext.replay) nextContext.replay=true;
+
+    if (target === 'playCurrent') {
+      const nextDay = Math.min(7, state.currentPuzzleDay || 1);
+      if (state.completedDays.includes(7)) {
+        target = 'chapter2';
+      } else {
+        target = 'day';
+        nextContext.day = nextDay;
+      }
+    }
+
+    if (target === 'start') {
+      url = ROUTES.start;
+    } else if (target === 'earth') {
+      url = ROUTES.earth;
+    } else if (target === 'music') {
+      const maxUnlocked = getMaxUnlockedMusicDay();
+      const reqDay = nextContext.day || state.currentMusicDay || 1;
+      nextContext.day = Math.max(1, Math.min(maxUnlocked, reqDay));
+      url = ROUTES.music;
+    } else if (target === 'chapter2') {
+      if (!state.chapterOneCompleted) { target='music'; nextContext={from:'victory',day:7}; url=ROUTES.music; }
+      else url=ROUTES.chapter2;
+    } else if (target === 'noah') {
+      url = ROUTES.noah;
+    } else if (target === 'day') {
+      const d = nextContext.day || 1;
+      if (d > 7) {
+        url = state.chapterOneCompleted ? ROUTES.chapter2 : ROUTES.music;
+        nextContext = state.chapterOneCompleted ? {from:'chapter1'} : {from:'victory',day:7};
+        target = state.chapterOneCompleted ? 'chapter2' : 'music';
+      } else if (ROUTES.days[d]) {
+        url = ROUTES.days[d];
+      } else {
+        showComingSoon(d);
+        return;
+      }
+    }
+
+    if (!url) return;
+
+    if (target === 'day') {
+      const d = nextContext.day || 1;
+      dayFileExists(url).then(exists => {
+        if (exists) navigateTo(url, nextContext);
+        else showComingSoon(d);
+      });
+      return;
+    }
+    if (url === ROUTES.noah) {
+      dayFileExists(url).then(exists => {
+        if (exists) navigateTo(url, nextContext);
+        else showComingSoon(0, { title: 'Ковчег Ноя', desc: 'Эта глава появится в папке <b>noah/</b> (файл <b>noah.html</b>). А пока можно вернуться в главное меню.' });
+      });
+      return;
+    }
+    navigateTo(url, nextContext);
+  };
+
+  frame.addEventListener('load', () => {
+    syncChildFrame();
+    startBgMusic();
+    setTimeout(() => {
+      frame.classList.add('visible');
+      const cover=transitionCover;
+      if (cover) { setTimeout(()=> { cover.style.opacity='0'; setTimeout(()=>cover.remove(),850); },180); transitionCover=null; }
+    }, 50);
+  });
+
+  window.addEventListener('message', (e) => {
+    const msg = e.data;
+    if (e.source !== frame.contentWindow || !msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'SCENE_READY') {
+      syncChildFrame();
+      startBgMusic();
+      frame.classList.add('visible');
+      return;
+    }
+
+    // Первое касание внутри iframe (кнопка Play на заставке и т.д.)
+    if (msg.type === 'GAME_BG_MUSIC_UNLOCK') {
+      startBgMusic();
+      return;
+    }
+
+    if (msg.type === 'GAME_NAVIGATE') {
+      window.openRoute(msg.target, msg);
+      return;
+    }
+
+    if (msg.type === 'GAME_COMPLETE_PUZZLE_DAY') {
+      const d = Number(msg.day) || 1;
+      if (!state.completedDays.includes(d)) {
+        state.completedDays.push(d);
+        state.completedDays.sort((a, b) => a - b);
+      }
+      state.currentPuzzleDay = Math.min(7, Math.max(state.currentPuzzleDay, d + 1));
+      state.currentMusicDay = Math.min(7, Math.max(state.currentMusicDay, d));
+      saveState();
+      syncChildFrame();
+      return;
+    }
+
+    if (msg.type === 'GAME_COMPLETE_MUSIC_DAY') {
+      const d = Number(msg.day) || 1;
+      if (!state.completedMusicDays.includes(d)) {
+        state.completedMusicDays.push(d);
+        state.completedMusicDays.sort((a, b) => a - b);
+      }
+      const maxUnlocked = getMaxUnlockedMusicDay();
+      if (d >= state.currentMusicDay) {
+        state.currentMusicDay = Math.min(maxUnlocked, d + 1);
+      }
+      saveState();
+      syncChildFrame();
+      return;
+    }
+
+    if (msg.type === 'GAME_SET_MUSIC_DAY') {
+      const d = Number(msg.day) || 1;
+      const maxUnlocked = getMaxUnlockedMusicDay();
+      state.currentMusicDay = Math.max(1, Math.min(maxUnlocked, d));
+      saveState();
+      return;
+    }
+
+    if (msg.type === 'GAME_USE_MUSIC_LANTERN') {
+      const d = String(msg.day || 1);
+      state.musicExtraShown[d] = Math.max(state.musicExtraShown[d] || 0, Number(msg.shownExtra) || 0);
+      saveState();
+      syncChildFrame();
+      return;
+    }
+
+    if (msg.type === 'GAME_MELODY_LIBRARY_UPSERT' && state.completedDays.includes(7)) {
+      const item=msg.item;
+      if (!item || typeof item.id !== 'string' || !Array.isArray(item.notes) || item.notes.length > 2000) return;
+      const items=state.melodyLibrary || [];
+      const idx=items.findIndex(it=>it.id===item.id);
+      if (idx>=0) items[idx]=item; else items.push(item);
+      state.melodyLibrary=items; saveState(); syncChildFrame(); return;
+    }
+    if (msg.type === 'GAME_MUSIC_DRAFT') {
+      state.customMusicDraft=msg.draft || null; saveState(); return;
+    }
+    if (msg.type === 'GAME_COMPLETE_CHAPTER_ONE') {
+      if (state.completedDays.includes(7) && state.completedMusicDays.includes(7)) {
+        state.chapterOneCompleted=true; saveState(); syncChildFrame();
+      }
+      return;
+    }
+    if (msg.type === 'GAME_SAVE_CUSTOM_MELODY') {
+      state.savedCustomMelody = msg.savedCustom || null;
+      saveState();
+      syncChildFrame();
+      return;
+    }
+
+    if (msg.type === 'GAME_UPDATE_SETTINGS') {
+      const patch = msg.patch || {};
+      state.settings = { ...state.settings, ...patch };
+      if (Object.prototype.hasOwnProperty.call(patch, 'musicVolume')) {
+        setMusicVolume(state.settings.musicVolume);
+      }
+      saveState();
+      syncChildFrame();
+      return;
+    }
+
+    if (msg.type === 'GAME_RESET_PROGRESS') {
+      const keepSfx = state.settings.sfxEnabled;
+      const keepVib = state.settings.vibrationEnabled;
+      const keepVol = state.settings.musicVolume;
+      const keepMelodies=state.melodyLibrary || [];
+      const keepCustom=state.savedCustomMelody;
+      const keepDraft=state.customMusicDraft;
+      state = makeDefaultState();
+      state.melodyLibrary=keepMelodies; state.savedCustomMelody=keepCustom; state.customMusicDraft=keepDraft;
+      state.settings.sfxEnabled = keepSfx;
+      state.settings.vibrationEnabled = keepVib;
+      state.settings.musicVolume = keepVol;
+      setMusicVolume(keepVol);
+      window.state = state;
+      saveState();
+      syncChildFrame();
+      return;
+    }
+  });
+
+  // Старт с заставки start/start.html
+  window.openRoute('start');
+})();
+</script>
+</body>
+</html>
