@@ -45,19 +45,18 @@
       flex-shrink: 0;
       background: #060b16;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
       box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
       touch-action: none;
     }
 
+    /* Основной макетный фон m.png (1080x2400 -> 540x1200) */
     #scene-preview-bg {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; z-index: 0; opacity: 0.9; pointer-events: none;
+      object-fit: cover; z-index: 0; opacity: 1; pointer-events: none;
     }
     #scene-dim-layer {
       position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      background: linear-gradient(180deg, rgba(6,11,22,0.45) 0%, rgba(5,10,20,0.78) 45%, rgba(4,8,16,0.92) 100%);
+      background: linear-gradient(180deg, rgba(6,11,22,0.03) 0%, rgba(5,10,20,0.10) 48%, rgba(4,8,16,0.16) 100%);
     }
     #stage-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
@@ -68,71 +67,267 @@
       pointer-events: none; z-index: 30;
     }
 
-    .phone-top-ui {
-      position: relative; z-index: 20; padding: 14px 14px 0;
-      pointer-events: none; text-align: center;
-    }
-    .top-bar-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    }
+    /* Верхние элементы строго по music_scene.json (÷2) + тени */
     .top-circle-btn {
-      pointer-events: auto; width: 34px; height: 34px; border-radius: 50%;
-      background: linear-gradient(180deg, rgba(28, 45, 76, 0.94), rgba(14, 24, 44, 0.94));
-      border: 1.5px solid rgba(235, 189, 112, 0.72); color: #f6d58e;
-      font-size: 15px; font-weight: 700; cursor: pointer;
+      position: absolute; z-index: 25; padding: 0; border: none; background: transparent; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.55); transition: transform 0.12s;
+      filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.78));
+      transition: transform 0.12s, filter 0.15s;
     }
-    .top-circle-btn:active { transform: scale(0.9); }
+    .top-circle-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .top-circle-btn:hover { filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 212, 120, 0.55)); }
+    .top-circle-btn:active { transform: scale(0.92); }
     .top-circle-btn.hidden-btn { visibility: hidden; pointer-events: none; }
-    .top-circle-btn.open-active { background: #b5693d; color: #fff; border-color: #ffe3a8; }
+    .top-circle-btn.open-active { filter: brightness(1.15) drop-shadow(0 0 14px rgba(255, 208, 110, 0.92)); }
 
-    .day-nav-wrap {
-      display: inline-flex; align-items: center; gap: 6px; pointer-events: auto;
-    }
+    #btn-top-back     { left: 11px;  top: 11.5px; width: 84.5px; height: 89px; }
+    #btn-top-settings { left: 463px; top: 11.5px; width: 79.5px; height: 87px; }
+
     .day-arrow-btn {
-      width: 24px; height: 24px; border-radius: 50%;
-      background: rgba(20, 34, 60, 0.92); border: 1px solid rgba(235, 189, 112, 0.6);
-      color: #ffd884; font-size: 13px; font-weight: 700; cursor: pointer;
+      position: absolute; z-index: 25; padding: 0; border: none; background: transparent; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.78));
+      transition: transform 0.12s, filter 0.15s, opacity 0.2s;
     }
+    .day-arrow-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .day-arrow-btn:active { transform: scale(0.9); }
     .day-arrow-btn.hidden-arrow { visibility: hidden; pointer-events: none; }
-    .day-arrow-btn.locked-arrow { opacity: 0.35; }
+    .day-arrow-btn.locked-arrow { opacity: 0.35; filter: grayscale(0.6) drop-shadow(0 3px 6px rgba(0,0,0,0.6)); }
+
+    #btn-prev-mday { left: 99px;  top: 14.5px; width: 60.5px; height: 61px; }
+    #btn-next-mday { left: 388px; top: 15px;   width: 60.5px; height: 60.5px; }
 
     .day-badge {
-      display: inline-block;
-      background: linear-gradient(180deg, rgba(24, 41, 71, 0.92), rgba(13, 24, 44, 0.92));
-      border: 1.5px solid rgba(235, 189, 112, 0.72); color: #f6d58e;
-      font-family: 'Lora', Georgia, serif; font-size: 11.5px; font-weight: 700;
-      letter-spacing: 0.7px; padding: 5px 12px; border-radius: 20px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      position: absolute; left: 145px; top: 14.5px; width: 251px; height: 57.5px; z-index: 24;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 22px 4px;
+      background: url('day__2_name.png') center / 100% 100% no-repeat;
+      color: #f6e7c6;
+      font-family: 'Lora', Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.75));
+      pointer-events: none; text-align: center;
     }
     .day-badge.create-mode {
-      background: linear-gradient(180deg, rgba(64, 43, 20, 0.94), rgba(36, 23, 10, 0.94));
-      border-color: #ffe082; color: #fff2c2;
+      filter: hue-rotate(36deg) saturate(1.14) drop-shadow(0 5px 12px rgba(215, 178, 255, 0.45));
+      color: #fff4d6;
     }
 
-    .day-sub { margin-top: 5px; font-size: 11px; color: #b4c8e6; font-weight: 600; }
-    .symphony-bar { display: flex; gap: 4px; padding: 6px 28px 0; justify-content: center; }
-    .sym-seg { height: 4px; flex: 1; border-radius: 3px; background: rgba(255,255,255,0.14); transition: all 0.25s; }
-    .sym-seg.unlocked { background: rgba(240, 184, 120, 0.58); }
+    /* Подпись и полоса прогресса под шапкой, не задевающие звезду */
+    .top-meta-strip {
+      position: absolute; left: 75px; right: 75px; top: 72px; z-index: 20;
+      text-align: center; pointer-events: none;
+    }
+    .day-sub {
+      font-size: 10.5px; color: #d1e2fa; font-weight: 600;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+    }
+    .symphony-bar { display: flex; gap: 4px; padding: 4px 36px 0; justify-content: center; }
+    .sym-seg { height: 3.5px; flex: 1; border-radius: 3px; background: rgba(255,255,255,0.18); transition: all 0.25s; }
+    .sym-seg.unlocked { background: rgba(240, 184, 120, 0.72); }
     .sym-seg.playing  { background: #ffe082; box-shadow: 0 0 8px #ffd466; }
 
+    /* Стих располагается прямо перед status_ribbon, чтобы небо и звезда сияли свободно */
     .day-verse {
-      margin-top: 5px; font-family: 'Lora', Georgia, serif; font-size: 11.5px; line-height: 1.25;
-      color: #f4ead7; text-shadow: 0 2px 8px rgba(0,0,0,0.95); padding: 0 12px; min-height: 24px;
+      position: absolute; left: 32px; right: 32px; top: 298px; z-index: 19;
+      text-align: center; pointer-events: none;
+      font-family: 'Lora', Georgia, serif; font-size: 11.5px; line-height: 1.25;
+      color: #f8eed9; text-shadow: 0 2px 8px rgba(0,0,0,0.98), 0 0 12px rgba(0,0,0,0.8);
+      transition: top 0.2s ease, opacity 0.2s ease;
+    }
+    .day-verse.create-pos { top: 244px; font-size: 10.8px; }
+
+    /* Лента статуса status_ribbon.png точно по music_scene.json (186, 662, 719, 152 ÷ 2) */
+    .phone-status {
+      position: absolute; left: 93px; top: 331px; width: 359.5px; height: 76px; z-index: 16;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .status-pill {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      background: url('status_ribbon.png') center / 100% 100% no-repeat;
+      padding: 6px 30px;
+      color: #ffe8ad;
+      font-family: 'Lora', Georgia, serif; font-size: 10.8px; font-weight: 700; line-height: 1.22;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.98);
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.82));
+    }
+    .status-pill.good { color: #a9f9c4; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.8)) drop-shadow(0 0 10px rgba(110,232,154,0.45)); }
+    .status-pill.warn { color: #ffb6ad; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.8)) drop-shadow(0 0 10px rgba(255,115,100,0.55)); }
+    .status-pill.tut  { color: #fff5cc; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.8)) drop-shadow(0 0 12px rgba(255,213,107,0.52)); }
+
+    /* Панель настроений и полоса песни в режиме "Создать" (над status_ribbon) */
+    .mood-bar {
+      position: absolute; left: 32px; right: 32px; top: 274px; z-index: 20;
+      display: none; flex-direction: column; gap: 4px; align-items: center; pointer-events: none;
+    }
+    .mood-bar.visible { display: flex; }
+    .mood-pills { display: flex; gap: 6px; width: 100%; justify-content: center; pointer-events: auto; }
+    .mood-pill {
+      flex: 1;
+      background: url('btn_blue.png') center / 100% 100% no-repeat;
+      border: none; color: #e2ecf9; padding: 11px 6px 12px;
+      font-size: 10.5px; font-weight: 700; cursor: pointer; text-align: center;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .mood-pill.active {
+      background: url('btn_purple.png') center / 100% 100% no-repeat;
+      color: #fff6cf;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8)) drop-shadow(0 0 10px rgba(235, 195, 255, 0.72));
+    }
+    .mood-pill:active { transform: scale(0.94); }
+
+    .song-progress-wrap {
+      width: 92%; display: none; align-items: center; gap: 8px;
+      background: rgba(11, 20, 38, 0.92); border: 1.5px solid rgba(235, 189, 112, 0.65);
+      border-radius: 12px; padding: 4px 10px; pointer-events: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.75);
+    }
+    .song-progress-wrap.active { display: flex; }
+    .song-track { flex: 1; height: 4px; background: rgba(255,255,255,0.16); border-radius: 2px; overflow: hidden; }
+    .song-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e4b8ff, #ffd466); transition: width 0.2s linear; }
+    .song-time { font-size: 10px; font-weight: 700; color: #ffe394; white-space: nowrap; }
+
+    /* Кнопка сброса reload.png возле кружков */
+    .bead-reset-btn {
+      position: absolute;
+      left: 472px; top: 416px; width: 48px; height: 48px; z-index: 22;
+      padding: 0; border: none; background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+      transition: transform 0.12s, opacity 0.2s, filter 0.2s;
+    }
+    .bead-reset-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .bead-reset-btn.dimmed { opacity: 0.35; pointer-events: none; }
+    .bead-reset-btn.hidden-btn { display: none; }
+    .bead-reset-btn:active { transform: scale(0.9); }
+    .bead-reset-btn.tut-pulse { animation: btnTutPulse 1.1s ease-in-out infinite; }
+
+    .float-tip {
+      position: absolute; left: 26px; right: 26px; top: 470px; z-index: 40;
+      background: rgba(15, 27, 48, 0.96); border: 1.5px solid #ffd56b; border-radius: 16px;
+      padding: 8px 12px; color: #fff3cf;
+      font-family: 'Lora', Georgia, serif; font-size: 11px; line-height: 1.32; text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85), 0 0 16px rgba(255, 213, 107, 0.28);
+      opacity: 0; transform: translateY(-6px); pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .float-tip.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .float-tip b { color: #ffd466; }
+
+    .wallet-tooltip {
+      position: absolute; right: 16px; bottom: 165px; max-width: 265px;
+      background: rgba(15, 27, 48, 0.97); border: 1.5px solid #ffd56b; color: #fff4d1;
+      border-radius: 14px; padding: 9px 13px; font-family: 'Lora', Georgia, serif;
+      font-size: 11.5px; font-weight: 600; line-height: 1.35;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.85); z-index: 70;
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .wallet-tooltip.show { opacity: 1; transform: translateY(0); }
+
+    /* =======================================================
+       НИЖНИЕ КНОПКИ ВНУТРИ ПЕРГАМЕНТА m.png (строго по music_scene.json!)
+       ======================================================= */
+    .dock-layer {
+      position: absolute; inset: 0; z-index: 20; pointer-events: none;
+    }
+    .dock-layer.hidden { display: none; }
+
+    .scene-btn {
+      position: absolute; pointer-events: auto; border: none; background: transparent; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.72));
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .scene-btn img.btn-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: fill; display: block; pointer-events: none;
+    }
+    .scene-btn span.btn-lbl {
+      position: relative; z-index: 1;
+      font-family: 'Lora', Georgia, serif; font-size: 12.2px; font-weight: 700; letter-spacing: 0.3px;
+      color: #faf0da; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+      white-space: nowrap; pointer-events: none;
+      margin-top: -2px;
+    }
+    .scene-btn:hover { filter: brightness(1.08) drop-shadow(0 6px 12px rgba(0,0,0,0.82)); }
+    .scene-btn:active { transform: scale(0.95); }
+
+    .scene-btn.tut-pulse { animation: btnTutPulse 1.15s ease-in-out infinite; }
+    @keyframes btnTutPulse {
+      0%, 100% { filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 8px rgba(255, 218, 120, 0.55)); transform: scale(1); }
+      50%      { filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 22px rgba(255, 230, 145, 1)); transform: scale(1.045); }
+    }
+    .scene-btn.create-tut-pulse { animation: createBtnPulse 1.05s ease-in-out infinite; }
+    @keyframes createBtnPulse {
+      0%, 100% { filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 8px rgba(228, 184, 255, 0.65)); transform: scale(1); }
+      50%      { filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 22px rgba(235, 195, 255, 1)); transform: scale(1.05); }
+    }
+    .scene-btn.ready-pulse {
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 18px rgba(126, 232, 173, 0.95));
+      transform: scale(1.03);
+    }
+    .scene-btn.ready-leave {
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.72)) drop-shadow(0 0 14px rgba(126, 232, 173, 0.72));
     }
 
-    /* Настройки игрока */
+    /* Координаты ряда 1 (Quest и Create одинаково идеально сидят в пазах m.png) */
+    .pos-row1-left   { left: 29px;    top: 972px; width: 163.5px; height: 74.5px; } /* btn_amber */
+    .pos-row1-mid    { left: 184.5px; top: 972px; width: 176px;   height: 77px;   } /* btn_red / btn_purple */
+    .pos-row1-right  { left: 351px;   top: 972px; width: 164px;   height: 77px;   } /* btn_purple / btn_blue */
+
+    /* Ряд 2 Quest: Проверить + Вся + Фонарь */
+    .pos-q-check     { left: 38px;    top: 1040px; width: 198px;   height: 77.5px; }
+    .pos-q-all       { left: 234px;   top: 1040px; width: 181.5px; height: 77.5px; }
+    .lantern-btn {
+      position: absolute; left: 424px; top: 1028px; width: 70px; height: 96px; z-index: 22;
+      border: none; background: transparent; cursor: pointer; padding: 0; pointer-events: auto;
+      display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.82)) drop-shadow(0 0 12px rgba(255, 200, 85, 0.45));
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .lantern-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .lantern-btn.empty { opacity: 0.46; filter: grayscale(0.65) drop-shadow(0 4px 8px rgba(0,0,0,0.7)); }
+    .lantern-btn:active { transform: scale(0.91); }
+    .lantern-badge {
+      position: absolute; left: calc(50% - 2px); top: 36px; transform: translateX(-50%);
+      font-family: 'Lora', Georgia, serif; font-size: 18px; font-weight: 700; line-height: 1;
+      color: #2b1506; text-shadow: 0 0 8px rgba(255, 246, 195, 1), 0 0 3px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+    }
+
+    /* Ряд 2 Create: Сбросить + Сохранить + wallet_badge */
+    .pos-c-reset     { left: 34px;  top: 1040px;   width: 162px;   height: 77.5px; }
+    .pos-c-save      { left: 194px; top: 1040px;   width: 178px;   height: 77.5px; }
+    .note-wallet {
+      position: absolute; left: 366px; top: 1040.5px; width: 144.5px; height: 77px; z-index: 21;
+      pointer-events: auto; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 14px 3px 54px;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.75));
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .note-wallet img.btn-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+    .wallet-text-wrap { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+    .note-wallet.empty { filter: drop-shadow(0 0 12px rgba(255, 120, 100, 0.85)); }
+    .wallet-num { font-family: 'Lora', Georgia, serif; font-size: 16px; font-weight: 700; color: #ffe394; line-height: 1; text-shadow: 0 1px 4px rgba(0,0,0,0.95); }
+    .wallet-lbl { font-size: 8.5px; color: #d1e2fa; font-weight: 600; margin-top: 2px; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.95); }
+    .pop-glow { animation: popBounce 0.55s ease; }
+    @keyframes popBounce { 0% { transform: scale(1); } 40% { transform: scale(1.14); filter: drop-shadow(0 0 18px #ffe082); } 100% { transform: scale(1); } }
+
+    /* Настройки и Памятка */
     .phone-settings-dropdown {
-      position: absolute; top: 52px; right: 12px; width: 274px;
+      position: absolute; top: 64px; right: 12px; width: 278px;
       background: rgba(13, 22, 40, 0.97); border: 1.5px solid #e0a97b; border-radius: 16px;
       padding: 12px 13px; z-index: 60;
       box-shadow: 0 18px 45px rgba(0, 0, 0, 0.88), 0 0 24px rgba(224, 169, 123, 0.2);
       display: none; flex-direction: column; gap: 9px; text-align: left; backdrop-filter: blur(8px);
       touch-action: auto;
     }
-    /* Выбор инструмента кнопками: работает и пальцем, и мышкой */
     .dd-inst-grid { display: flex; flex-wrap: wrap; gap: 5px; max-height: 132px; overflow-y: auto; touch-action: pan-y; }
     .dd-inst-opt {
       background: #182845; color: #dce6f6; border: 1px solid rgba(224, 179, 108, 0.4);
@@ -152,10 +347,6 @@
     }
     .dd-field { display: flex; flex-direction: column; gap: 3px; }
     .dd-field label { font-size: 11px; color: #c7d5eb; font-weight: 600; }
-    .dd-field select {
-      background: #182845; color: #fff5e1; border: 1px solid rgba(224, 179, 108, 0.45);
-      border-radius: 8px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; width: 100%;
-    }
     .dd-check {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       font-size: 11px; color: #e6ecf7; padding: 3px 0; cursor: pointer;
@@ -168,7 +359,6 @@
     .dd-mini-btn.guide { background: linear-gradient(180deg, #4f3673, #2b1d45); border-color: #d7b2ff; color: #fff5ff; }
     .dd-mini-btn.home  { background: linear-gradient(180deg, #754629, #4a2a16); border-color: #f0b878; color: #fff3dd; }
 
-    /* Памятка */
     .phone-guide-modal {
       position: absolute; inset: 0; z-index: 95;
       background: rgba(5, 9, 18, 0.88); backdrop-filter: blur(6px);
@@ -194,233 +384,44 @@
     .guide-sec h3 { margin: 0 0 4px; font-family: 'Lora', Georgia, serif; font-size: 12.5px; color: #ffe299; }
     .guide-sec b { color: #ffd466; }
     .guide-close-btn {
-      background: linear-gradient(180deg, #df9656 0%, #b36434 100%); color: #fffaf0;
-      border: 1.5px solid #f7e3bd; border-radius: 14px; padding: 9px;
-      font-family: 'Lora', Georgia, serif; font-size: 13px; font-weight: 700; cursor: pointer;
+      background: url('btn_amber.png') center / 100% 100% no-repeat;
+      color: #fffaf0; border: none; padding: 14px;
+      font-family: 'Lora', Georgia, serif; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
     }
-
-    .phone-status {
-      position: absolute; left: 10px; right: 10px; top: 27.6%; z-index: 12;
-      text-align: center; pointer-events: none; transition: top 0.2s ease;
-    }
-    .phone-status.create-pos { top: 20.4%; }
-    .status-pill {
-      display: inline-block; background: rgba(11, 20, 38, 0.94);
-      border: 1.5px solid rgba(235, 189, 112, 0.62); color: #ffe39c;
-      font-family: 'Lora', Georgia, serif; font-size: 11.2px; font-weight: 700;
-      padding: 6px 13px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.72);
-      max-width: 96%; line-height: 1.3;
-    }
-    .status-pill.good { border-color: #6ee89a; color: #a7f8c2; background: rgba(14, 38, 28, 0.95); }
-    .status-pill.warn { border-color: #ff7b6b; color: #ffb3aa; background: rgba(46, 16, 18, 0.95); }
-    .status-pill.tut  { border-color: #ffd56b; color: #fff4c9; background: rgba(24, 35, 62, 0.96); box-shadow: 0 0 18px rgba(255, 213, 107, 0.35); }
-
-    /* Кнопка СБРОСА прямо рядом с верхними кружками нот */
-    .bead-reset-btn {
-      position: absolute;
-      left: 482px;
-      top: 422px;
-      width: 42px;
-      height: 42px;
-      z-index: 22;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #273c63 0%, #14223d 100%);
-      border: 1.8px solid rgba(240, 192, 112, 0.78);
-      color: #ffe39b;
-      font-size: 20px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
-      transition: transform 0.12s, opacity 0.2s, filter 0.2s;
-    }
-    .bead-reset-btn.dimmed { opacity: 0.35; pointer-events: none; }
-    .bead-reset-btn.hidden-btn { display: none; }
-    .bead-reset-btn:active { transform: scale(0.9); }
-    .bead-reset-btn.tut-pulse { animation: btnTutPulse 1.1s ease-in-out infinite; }
-
-    /* Всплывающая подсказка обучения для кружков и сброса */
-    .float-tip {
-      position: absolute;
-      left: 26px; right: 26px;
-      top: 472px;
-      z-index: 40;
-      background: rgba(15, 27, 48, 0.96);
-      border: 1.5px solid #ffd56b;
-      border-radius: 16px;
-      padding: 8px 12px;
-      color: #fff3cf;
-      font-family: 'Lora', Georgia, serif;
-      font-size: 11px;
-      line-height: 1.32;
-      text-align: center;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85), 0 0 16px rgba(255, 213, 107, 0.28);
-      opacity: 0;
-      transform: translateY(-6px);
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-    .float-tip.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-    .float-tip b { color: #ffd466; }
-
-    .mood-bar {
-      position: absolute; left: 12px; right: 12px; top: 24.4%; z-index: 12;
-      display: none; flex-direction: column; gap: 4px; align-items: center; pointer-events: none;
-    }
-    .mood-bar.visible { display: flex; }
-    .mood-pills { display: flex; gap: 4px; width: 100%; justify-content: center; pointer-events: auto; }
-    .mood-pill {
-      flex: 1; background: rgba(15, 25, 48, 0.88); border: 1px solid rgba(215, 178, 255, 0.35);
-      color: #cfdaf0; border-radius: 11px; padding: 4px 4px; font-size: 10.5px; font-weight: 700;
-      cursor: pointer; text-align: center; transition: all 0.15s;
-    }
-    .mood-pill.active {
-      background: linear-gradient(180deg, #4b3578, #2c1e4a); border-color: #ffe082;
-      color: #fff2c2; box-shadow: 0 0 10px rgba(215, 178, 255, 0.35);
-    }
-    .song-progress-wrap {
-      width: 100%; display: none; align-items: center; gap: 6px;
-      background: rgba(10, 18, 34, 0.92); border: 1px solid rgba(255, 214, 112, 0.5);
-      border-radius: 10px; padding: 3px 8px; pointer-events: auto;
-    }
-    .song-progress-wrap.active { display: flex; }
-    .song-track { flex: 1; height: 4px; background: rgba(255,255,255,0.14); border-radius: 2px; overflow: hidden; }
-    .song-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e4b8ff, #ffd466); transition: width 0.2s linear; }
-    .song-time { font-size: 10px; font-weight: 700; color: #ffe394; white-space: nowrap; }
-
-    .create-tape-tools {
-      position: absolute; left: 12px; right: 12px; top: 28.0%; z-index: 12;
-      display: none; justify-content: space-between; gap: 5px; pointer-events: none;
-    }
-    .create-tape-tools.visible { display: flex; }
-    .tape-pill {
-      pointer-events: auto; background: rgba(14, 24, 44, 0.92);
-      border: 1px solid rgba(235, 189, 112, 0.55); color: #ffe4a1;
-      border-radius: 14px; padding: 5px 9px; font-family: 'Lora', Georgia, serif;
-      font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.55); white-space: nowrap;
-    }
-    .tape-pill.gen-btn { background: linear-gradient(180deg, #533587, #311d54); border-color: #e6c7ff; color: #fff6d9; flex: 1; text-align: center; }
-    .tape-pill.stop-btn { background: linear-gradient(180deg, #87353c, #541d22); border-color: #ffb3aa; color: #fff; flex: 1; text-align: center; }
-    .tape-pill.tut-pulse { animation: createBtnPulse 1.1s ease-in-out infinite; }
-    .tape-pill:active { transform: scale(0.94); }
-
-    .wallet-tooltip {
-      position: absolute; right: 12px; bottom: 82px; max-width: 260px;
-      background: rgba(15, 27, 48, 0.97); border: 1.5px solid #ffd56b; color: #fff4d1;
-      border-radius: 14px; padding: 9px 13px; font-family: 'Lora', Georgia, serif;
-      font-size: 11.5px; font-weight: 600; line-height: 1.35;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.85); z-index: 70;
-      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.24s ease, transform 0.24s ease;
-    }
-    .wallet-tooltip.show { opacity: 1; transform: translateY(0); }
-
-    /* Нижняя панель */
-    .phone-bottom-wrap { position: absolute; left: 10px; right: 10px; bottom: 12px; z-index: 15; }
-    .phone-bottom-dock {
-      display: flex; flex-direction: column; gap: 8px; padding: 9px 10px;
-      background: linear-gradient(180deg, rgba(16, 28, 50, 0.92), rgba(9, 17, 32, 0.97));
-      border: 1.5px solid rgba(224, 179, 108, 0.44); border-radius: 22px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 180, 0.15);
-      backdrop-filter: blur(6px);
-    }
-    .phone-bottom-dock.hidden { display: none; }
-    .dock-row { display: flex; gap: 7px; justify-content: center; align-items: stretch; }
-
-    .game-btn {
-      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      background: linear-gradient(180deg, #21375c 0%, #14233d 100%); color: #f6e7c8;
-      border: 1.5px solid rgba(218, 173, 98, 0.72); border-radius: 16px; padding: 9px 10px;
-      font-family: 'Lora', Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
-      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255, 240, 200, 0.22);
-      transition: transform 0.12s, filter 0.15s, box-shadow 0.2s; flex: 1; white-space: nowrap;
-    }
-    .game-btn.primary-orig {
-      background: linear-gradient(180deg, #df9656 0%, #b36434 100%); color: #fffaf0; border-color: #f7e3bd;
-      box-shadow: 0 4px 14px rgba(205, 118, 58, 0.45);
-    }
-    .game-btn.leave-btn {
-      background: linear-gradient(180deg, #2b3f63 0%, #17243b 100%); border-color: #93b3e6; color: #e8f1ff;
-    }
-    .game-btn.leave-btn.ready-leave {
-      background: linear-gradient(180deg, #2d8759 0%, #195234 100%); border-color: #98f5c4; color: #ffffff;
-      box-shadow: 0 0 16px rgba(126, 232, 173, 0.55);
-    }
-    .game-btn.primary-check {
-      background: linear-gradient(180deg, #2b7b51 0%, #194d32 100%); color: #f3fff8; border-color: #7ee8ad;
-      font-size: 12.2px; padding: 10px 10px; flex: 1.35;
-    }
-    .game-btn.tut-pulse { animation: btnTutPulse 1.15s ease-in-out infinite; }
-    @keyframes btnTutPulse {
-      0%, 100% { box-shadow: 0 0 8px rgba(255, 218, 120, 0.55); transform: scale(1); }
-      50%      { box-shadow: 0 0 24px rgba(255, 230, 145, 1); transform: scale(1.045); }
-    }
-    .game-btn.create-tut-pulse { animation: createBtnPulse 1.05s ease-in-out infinite; }
-    @keyframes createBtnPulse {
-      0%, 100% { box-shadow: 0 0 8px rgba(228, 184, 255, 0.6); transform: scale(1); border-color: #d7b2ff; }
-      50%      { box-shadow: 0 0 26px rgba(235, 195, 255, 1), 0 0 10px #ffe082; transform: scale(1.06); border-color: #fff2b8; }
-    }
-    .game-btn.primary-check.ready-pulse { box-shadow: 0 0 20px rgba(126, 232, 173, 0.9); transform: scale(1.03); }
-    .game-btn.create-btn { background: linear-gradient(180deg, #3c2e63 0%, #221a3d 100%); border-color: #d7b2ff; color: #f6ebff; }
-    .game-btn.reset-btn { background: linear-gradient(180deg, #33405c 0%, #1d2538 100%); border-color: #a9bee3; color: #eef4ff; }
-    .game-btn.save-btn { background: linear-gradient(180deg, #2d8759 0%, #195234 100%); border-color: #88f0b8; color: #fff; font-size: 12px; padding: 10px; flex: 1.25; }
-
-    .lantern-btn {
-      position: relative; flex: 0 0 54px; display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 40%, #4b3518 0%, #1d1824 100%);
-      border: 1.5px solid #ffd56b; border-radius: 16px; cursor: pointer; padding: 2px;
-      box-shadow: 0 0 12px rgba(255, 200, 85, 0.3); transition: transform 0.12s, filter 0.15s;
-    }
-    .lantern-btn.empty { opacity: 0.45; filter: grayscale(0.6); box-shadow: none; }
-    .lantern-btn:active { transform: scale(0.92); }
-    .lantern-badge {
-      position: absolute; top: -6px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
-      background: linear-gradient(180deg, #ffe28a, #d89028); color: #241304;
-      font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
-      border: 1.5px solid #fff6d6;
-    }
-
-    .note-wallet {
-      position: relative; flex: 0 0 88px; display: flex; align-items: center; justify-content: center; gap: 4px;
-      background: radial-gradient(circle at 50% 35%, #2b3c66 0%, #121c33 100%);
-      border: 1.5px solid #ffd56b; border-radius: 16px; padding: 4px 6px;
-      box-shadow: 0 0 14px rgba(255, 210, 100, 0.25); cursor: pointer;
-    }
-    .note-wallet.empty { border-color: #ff8a7a; background: radial-gradient(circle at 50% 35%, #4a2127 0%, #241016 100%); }
-    .wallet-num { font-family: 'Lora', Georgia, serif; font-size: 16px; font-weight: 700; color: #ffe394; line-height: 1; }
-    .wallet-lbl { font-size: 9px; color: #c2d4f0; font-weight: 600; margin-top: 2px; }
-
-    .pop-glow { animation: popBounce 0.55s ease; }
-    @keyframes popBounce { 0% { transform: scale(1); } 40% { transform: scale(1.16); box-shadow: 0 0 24px #ffe082; } 100% { transform: scale(1); } }
-    .game-btn:hover { filter: brightness(1.1); }
-    .game-btn:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
 
 <div id="viewport">
   <div id="phone-frame" class="phone-frame">
-    <img id="scene-preview-bg" src="1a.jpg" onerror="this.style.display='none'" alt="">
+    <img id="scene-preview-bg" src="m.png" onerror="this.src='music_bg.jpg';" alt="">
     <div id="scene-dim-layer"></div>
 
     <canvas id="stage-canvas" width="540" height="1200"></canvas>
     <canvas id="fx-canvas" width="540" height="1200"></canvas>
 
-    <div class="phone-top-ui">
-      <div class="top-bar-row">
-        <button id="btn-top-back" class="top-circle-btn hidden-btn" onclick="exitCreateMode()" title="Назад к подбору">←</button>
-        <div class="day-nav-wrap">
-          <button id="btn-prev-mday" class="day-arrow-btn" onclick="stepMusicDay(-1)" title="Предыдущий день">‹</button>
-          <div id="ui-day-badge" class="day-badge">ДЕНЬ 1 • 3 НОТЫ</div>
-          <button id="btn-next-mday" class="day-arrow-btn" onclick="stepMusicDay(1)" title="Следующий день">›</button>
-        </div>
-        <button id="btn-top-settings" class="top-circle-btn" onclick="togglePhoneSettings(event)" title="Настройки музыки">⚙</button>
-      </div>
+    <!-- Верхние кнопки строго по music_scene.json -->
+    <button id="btn-top-back" class="top-circle-btn hidden-btn" onclick="exitCreateMode()" title="Назад к подбору">
+      <img src="back.png" alt="Назад">
+    </button>
+    <button id="btn-prev-mday" class="day-arrow-btn" onclick="stepMusicDay(-1)" title="Предыдущий день">
+      <img src="arrow_l.png" alt="‹">
+    </button>
+    <div id="ui-day-badge" class="day-badge">ДЕНЬ 1 • 3 НОТЫ</div>
+    <button id="btn-next-mday" class="day-arrow-btn" onclick="stepMusicDay(1)" title="Следующий день">
+      <img src="arrow_r.png" alt="›">
+    </button>
+    <button id="btn-top-settings" class="top-circle-btn" onclick="togglePhoneSettings(event)" title="Настройки музыки">
+      <img src="settings.png" alt="Настройки">
+    </button>
+
+    <div class="top-meta-strip">
       <div id="ui-day-sub" class="day-sub">Видны все 3 ноты</div>
       <div class="symphony-bar" id="symphony-bar"></div>
-      <div id="ui-day-verse" class="day-verse">«И сказал Бог: да будет свет. И стал свет.»</div>
     </div>
+
+    <div id="ui-day-verse" class="day-verse">«И сказал Бог: да будет свет. И стал свет.»</div>
 
     <!-- Выпадающее меню настроек -->
     <div id="phone-settings-dd" class="phone-settings-dropdown" onclick="event.stopPropagation()">
@@ -480,7 +481,7 @@
           </div>
           <div class="guide-sec">
             <h3>🏮 Подсказки и пропуск</h3>
-            • В каждом дне у <b>Фонаря (🏮)</b> ровно столько зарядов, сколько скрытых нот в этом дне.<br>
+            • В каждом дне у <b>Фонаря</b> ровно столько зарядов, сколько скрытых нот в этом дне.<br>
             • Если сложно на слух — в <b>⚙</b> можно включить галочку <b>«Пропустить подбор (сразу бонус)»</b>, чтобы сразу слушать мелодию и идти дальше!
           </div>
           <div class="guide-sec">
@@ -492,16 +493,12 @@
       </div>
     </div>
 
+    <!-- Лента статуса status_ribbon.png -->
     <div id="phone-status" class="phone-status">
       <div id="ui-status" class="status-pill tut">🎵 Шаг 1: Нажми «▶ Оригинал», чтобы услышать ноты Дня 1!</div>
     </div>
 
-    <!-- Кнопка сброса прямо рядом с верхними кружками нот -->
-    <button id="btn-bead-reset" class="bead-reset-btn dimmed" onclick="onBeadResetClick()" title="Сбросить набранные ноты">↺</button>
-
-    <!-- Всплывающая подсказка обучения для кружков и сброса -->
-    <div id="float-tip" class="float-tip" onclick="hideFloatTip()"></div>
-
+    <!-- Настроения (только в режиме Создать) -->
     <div id="mood-bar" class="mood-bar">
       <div class="mood-pills">
         <button class="mood-pill active" data-mood="tender" onclick="setSongMood('tender')">🌸 Нежно</button>
@@ -515,52 +512,75 @@
       </div>
     </div>
 
-    <div id="create-tape-tools" class="create-tape-tools">
-      <button class="tape-pill" onclick="playCustomMelody()">▶ Мои ноты</button>
-      <button id="btn-gen-1min" class="tape-pill gen-btn" onclick="toggleGenerate1MinSong()">🎼 Продлить</button>
-      <button class="tape-pill" onclick="undoCustomNote()">⌫ Убрать</button>
-    </div>
+    <!-- Сброс reload.png -->
+    <button id="btn-bead-reset" class="bead-reset-btn dimmed" onclick="onBeadResetClick()" title="Сбросить набранные ноты">
+      <img src="reload.png" alt="Сброс">
+    </button>
 
+    <div id="float-tip" class="float-tip" onclick="hideFloatTip()"></div>
     <div id="wallet-tooltip" class="wallet-tooltip"></div>
 
-    <div class="phone-bottom-wrap">
-      <div id="dock-quest" class="phone-bottom-dock">
-        <div class="dock-row">
-          <button id="btn-play-orig" class="game-btn primary-orig tut-pulse" onclick="playOriginalHint()">▶ Оригинал</button>
-          <button id="btn-leave-music" class="game-btn leave-btn" onclick="leaveMusicScreen()">🚪 Уйти</button>
-          <button id="btn-quest-create" class="game-btn create-btn" onclick="enterCreateMode()">✨ Создать</button>
-        </div>
-        <div class="dock-row">
-          <button id="btn-check" class="game-btn primary-check" onclick="verifyFullAttempt()">✦ Проверить ✦</button>
-          <button class="game-btn" onclick="playAllUpToCurrentDay()">🎵 Вся (<span id="lbl-total-notes">3</span>)</button>
-          <button id="btn-lantern" class="lantern-btn" onclick="useLanternHint()" title="Открыть +1 скрытую ноту">
-            <svg width="24" height="24" viewBox="0 0 32 32">
-              <path d="M12 4 H20 M16 4 V7" stroke="#ffd87a" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M10 9 C10 7.5 22 7.5 22 9 L24 22 C24 24 8 24 8 22 Z" fill="rgba(255,215,105,0.25)" stroke="#ffd56b" stroke-width="2"/>
-              <ellipse cx="16" cy="16" rx="4.5" ry="5.5" fill="#fff3b8"/>
-              <ellipse cx="16" cy="17" rx="2.2" ry="3.2" fill="#ff9f2e"/>
-              <rect x="8" y="23" width="16" height="4" rx="2" fill="#c78a36" stroke="#ffe5a3" stroke-width="1.2"/>
-            </svg>
-            <span id="lantern-count" class="lantern-badge">0</span>
-          </button>
-        </div>
-      </div>
+    <!-- ===================================================
+         ДОК РЕЖИМА ПОДБОРА (строго на пергаменте m.png!)
+         =================================================== -->
+    <div id="dock-quest" class="dock-layer">
+      <button id="btn-play-orig" class="scene-btn pos-row1-left tut-pulse" onclick="playOriginalHint()">
+        <img class="btn-bg" src="btn_amber.png" alt="">
+        <span class="btn-lbl">▶ Оригинал</span>
+      </button>
+      <button id="btn-leave-music" class="scene-btn pos-row1-mid" onclick="leaveMusicScreen()">
+        <img class="btn-bg" id="img-leave-bg" src="btn_red.png" alt="">
+        <span class="btn-lbl">🚪 Уйти</span>
+      </button>
+      <button id="btn-quest-create" class="scene-btn pos-row1-right" onclick="enterCreateMode()">
+        <img class="btn-bg" src="btn_purple.png" alt="">
+        <span class="btn-lbl">✨ Создать</span>
+      </button>
 
-      <div id="dock-create" class="phone-bottom-dock hidden">
-        <div class="dock-row">
-          <button class="game-btn reset-btn" onclick="resetCreateBuffer()">↺ Сбросить</button>
-          <button class="game-btn save-btn" onclick="saveCustomMelody()">💾 Сохранить</button>
-          <div id="note-wallet" class="note-wallet" onclick="onWalletClick()">
-            <svg width="22" height="24" viewBox="0 0 28 30">
-              <circle cx="9" cy="22" r="5" fill="#ffd56b" stroke="#fff6d4" stroke-width="1.5"/>
-              <path d="M13 22 V6 L23 3.5 V18.5" fill="none" stroke="#ffd56b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="19" cy="19" r="4.5" fill="#ffd56b" stroke="#fff6d4" stroke-width="1.5"/>
-            </svg>
-            <div style="display:flex; flex-direction:column; align-items:flex-start;">
-              <span id="wallet-left" class="wallet-num">20</span>
-              <span id="wallet-sub" class="wallet-lbl">из 20 нот</span>
-            </div>
-          </div>
+      <button id="btn-check" class="scene-btn pos-q-check" onclick="verifyFullAttempt()">
+        <img class="btn-bg" src="btn_green.png" alt="">
+        <span class="btn-lbl">✦ Проверить ✦</span>
+      </button>
+      <button class="scene-btn pos-q-all" onclick="playAllUpToCurrentDay()">
+        <img class="btn-bg" src="btn_blue.png" alt="">
+        <span class="btn-lbl">🎵 Вся (<span id="lbl-total-notes">3</span>)</span>
+      </button>
+      <button id="btn-lantern" class="lantern-btn" onclick="useLanternHint()" title="Открыть +1 скрытую ноту">
+        <img src="lamp.png" alt="Фонарь">
+        <span id="lantern-count" class="lantern-badge">0</span>
+      </button>
+    </div>
+
+    <!-- ===================================================
+         ДОК РЕЖИМА СОЗДАНИЯ (на тех же 6 слотах пергамента!)
+         =================================================== -->
+    <div id="dock-create" class="dock-layer hidden">
+      <button class="scene-btn pos-row1-left" onclick="playCustomMelody()">
+        <img class="btn-bg" src="btn_amber.png" alt="">
+        <span class="btn-lbl">▶ Мои ноты</span>
+      </button>
+      <button id="btn-gen-1min" class="scene-btn pos-row1-mid" onclick="toggleGenerate1MinSong()">
+        <img class="btn-bg" id="img-gen-bg" src="btn_purple.png" alt="">
+        <span class="btn-lbl" id="lbl-gen-btn">🎼 Продлить</span>
+      </button>
+      <button class="scene-btn pos-row1-right" onclick="undoCustomNote()">
+        <img class="btn-bg" src="btn_blue.png" alt="">
+        <span class="btn-lbl">⌫ Убрать</span>
+      </button>
+
+      <button class="scene-btn pos-c-reset" onclick="resetCreateBuffer()">
+        <img class="btn-bg" src="btn_blue.png" alt="">
+        <span class="btn-lbl">↺ Сбросить</span>
+      </button>
+      <button class="scene-btn pos-c-save" onclick="saveCustomMelody()">
+        <img class="btn-bg" src="btn_green.png" alt="">
+        <span class="btn-lbl">💾 Сохранить</span>
+      </button>
+      <div id="note-wallet" class="note-wallet" onclick="onWalletClick()">
+        <img class="btn-bg" src="wallet_badge.png" alt="">
+        <div class="wallet-text-wrap">
+          <span id="wallet-left" class="wallet-num">20</span>
+          <span id="wallet-sub" class="wallet-lbl">из 20 нот</span>
         </div>
       </div>
     </div>
@@ -582,12 +602,20 @@ function resizeStage() {
 window.addEventListener('resize', resizeStage);
 resizeStage();
 
+// Область рисования инструментов масштабируется ровно между нотами сверху и пергаментом снизу (не перекрывает скрипичный ключ!)
+const INST_OX = 270, INST_OY = 474, INST_SX = 0.88, INST_SY = 0.77;
+
 const SAVE_KEY_GAME = 'xuni_bible_game_v1';
 const SAVE_KEY_CUSTOM = 'creation_melody_custom_v5';
 const isEmbedded = window.parent && window.parent !== window;
 
 const musicParams = new URLSearchParams(location.search);
-let navContext = { from: musicParams.get('from') || 'menu', day: Number(musicParams.get('day')) || 1, returnTarget: musicParams.has('returnDay') ? {target:'day',day:Number(musicParams.get('returnDay'))} : null, replay:musicParams.get('replay')==='1' };
+let navContext = {
+  from: musicParams.get('from') || 'menu',
+  day: Number(musicParams.get('day')) || 1,
+  returnTarget: musicParams.has('returnDay') ? { target: 'day', day: Number(musicParams.get('returnDay')) } : null,
+  replay: musicParams.get('replay') === '1'
+};
 let gameState = {
   completedDays: [1],
   completedMusicDays: [],
@@ -705,7 +733,7 @@ let autoBonusMelody = !!gameState.settings.autoBonusMelody;
 let tutMusicEnabled = gameState.settings.tutMusicEnabled !== false;
 let sfxEnabled = gameState.settings.sfxEnabled !== false;
 let tutStep = 0;
-let sceneDim = 0.78;
+let sceneDim = 0.25;
 let melody = JSON.parse(JSON.stringify(DEFAULT_MELODY));
 let dayChords = JSON.parse(JSON.stringify(DEFAULT_CHORDS));
 let currentDay = 1;
@@ -721,6 +749,11 @@ let savedCustom = null;
 let songMood = 'tender', isSongPlaying = false, songStartTime = 0, songTotalMs = 60000, songProgressRaf = null;
 let walletTipTimer = null, floatTipTimer = null;
 let shownBeadTipOnce = false;
+
+const starImg = new Image();
+let starImgReady = false;
+starImg.onload = () => { starImgReady = true; };
+starImg.src = 'star.png';
 
 function loadCustomSave() {
   if (gameState.savedCustomMelody) return gameState.savedCustomMelody;
@@ -743,7 +776,6 @@ function getCustomNoteBudget() {
   return 15 + unlockedDays * 5 + (gameState.bonusCreateNotes || bonusCreateNotes || 0);
 }
 
-// Количество подсказок Фонаря в каждом дне равно количеству скрытых нот этого дня
 function getCurrentShowCount() {
   const meta = DAYS_META[currentDay - 1];
   return Math.min(meta.add, meta.showCount + (extraShownPerDay[currentDay - 1] || 0));
@@ -854,9 +886,10 @@ function startSampleVoice(instId, freq, volume, autoHoldSec, scheduledTime = nul
       try { src.stop(t + fadeSec + 0.3); } catch (_) {}
     };
     if (scheduledTime !== null) {
-      const end=now+Math.max(.02,autoHoldSec || .32);
-      relGain.gain.setTargetAtTime(.0001,end,.65/3.8); src.stop(end+.95);
-      const h={release:()=> {try {src.stop(ctx.currentTime+.08);} catch (_) {}}};
+      const end = now + Math.max(0.02, autoHoldSec || 0.32);
+      relGain.gain.setTargetAtTime(0.0001, end, 0.65 / 3.8);
+      src.stop(end + 0.95);
+      const h = { release: () => { try { src.stop(ctx.currentTime + 0.08); } catch (_) {} } };
       if (!(ctx instanceof OfflineAudioContext)) activeSoloVoices.push(h);
       return h;
     }
@@ -994,10 +1027,10 @@ function startHoldVoice(noteId, volume = 0.36, instOverride = null, autoHoldSec 
     const stopAt = t + fadeSec + 0.3; oscs.forEach(o => { try { o.stop(stopAt); } catch (_) {} });
   };
   if (scheduledTime !== null) {
-    const end=Math.max(now+(autoHoldSec || .32),attackPeakAudioTime);
-    relGain.gain.setTargetAtTime(.0001,end,Math.max(.04,defaultFade/3.8));
-    oscs.forEach(o=>o.stop(end+defaultFade+.3));
-    const h={release:()=> {oscs.forEach(o=> {try {o.stop(ctx.currentTime+.08);} catch (_) {}});}};
+    const end = Math.max(now + (autoHoldSec || 0.32), attackPeakAudioTime);
+    relGain.gain.setTargetAtTime(0.0001, end, Math.max(0.04, defaultFade / 3.8));
+    oscs.forEach(o => o.stop(end + defaultFade + 0.3));
+    const h = { release: () => { oscs.forEach(o => { try { o.stop(ctx.currentTime + 0.08); } catch (_) {} }); } };
     if (!(ctx instanceof OfflineAudioContext)) activeSoloVoices.push(h);
     return h;
   }
@@ -1135,7 +1168,7 @@ function initDayState() {
 
 function updateAllUI() {
   const meta = DAYS_META[currentDay - 1], shown = getCurrentShowCount(), byEar = meta.add - shown;
-  const budget = getCustomNoteBudget(), inst = getActiveInstrument();
+  const budget = getCustomNoteBudget();
   const lanternLeft = getLanternCountForCurrentDay();
   const maxDay = getMaxUnlockedDay();
 
@@ -1149,12 +1182,10 @@ function updateAllUI() {
 
   document.getElementById('dock-quest').classList.toggle('hidden', mode !== 'quest');
   document.getElementById('dock-create').classList.toggle('hidden', mode !== 'create');
-  document.getElementById('create-tape-tools').classList.toggle('visible', mode === 'create');
   document.getElementById('mood-bar').classList.toggle('visible', mode === 'create');
   document.getElementById('btn-top-back').classList.toggle('hidden-btn', mode !== 'create');
-  document.getElementById('phone-status').classList.toggle('create-pos', mode === 'create');
+  document.getElementById('ui-day-verse').classList.toggle('create-pos', mode === 'create');
 
-  // Стрелки дней (видны в режиме подбора, если доступно > 1 дня)
   const prevBtn = document.getElementById('btn-prev-mday'), nextBtn = document.getElementById('btn-next-mday');
   if (mode === 'quest' && maxDay > 1) {
     prevBtn.classList.remove('hidden-arrow'); nextBtn.classList.remove('hidden-arrow');
@@ -1164,25 +1195,33 @@ function updateAllUI() {
     prevBtn.classList.add('hidden-arrow'); nextBtn.classList.add('hidden-arrow');
   }
 
-  // Кнопка СБРОСА возле кружков (только в режиме подбора)
   const beadReset = document.getElementById('btn-bead-reset');
   beadReset.classList.toggle('hidden-btn', mode !== 'quest');
   beadReset.classList.toggle('dimmed', playerGuess.length === 0 || isWonDay);
   beadReset.classList.toggle('tut-pulse', hasCheckedFailed && !isWonDay);
 
   const genBtn = document.getElementById('btn-gen-1min');
-  if (isSongPlaying) { genBtn.textContent = '⏹ Стоп'; genBtn.className = 'tape-pill stop-btn'; }
-  else { genBtn.textContent = '🎼 Продлить'; genBtn.className = 'tape-pill gen-btn' + ((mode === 'create' && tutMusicEnabled && customDraft.length >= 2) ? ' tut-pulse' : ''); }
+  const genLbl = document.getElementById('lbl-gen-btn');
+  const genBg  = document.getElementById('img-gen-bg');
+  if (isSongPlaying) {
+    genLbl.textContent = '⏹ Стоп';
+    genBg.src = 'btn_red.png';
+    genBtn.classList.remove('tut-pulse');
+  } else {
+    genLbl.textContent = '🎼 Продлить';
+    genBg.src = 'btn_purple.png';
+    genBtn.classList.toggle('tut-pulse', mode === 'create' && tutMusicEnabled && customDraft.length >= 2);
+  }
   document.getElementById('song-progress-wrap').classList.toggle('active', isSongPlaying);
 
   const badge = document.getElementById('ui-day-badge'), sub = document.getElementById('ui-day-sub'), verse = document.getElementById('ui-day-verse');
-  const leaveBtn = document.getElementById('btn-leave-music');
+  const leaveBtn = document.getElementById('btn-leave-music'), leaveBg = document.getElementById('img-leave-bg');
 
   if (mode === 'quest') {
     badge.className = 'day-badge';
     badge.textContent = autoBonusMelody ? `${meta.title} • БОНУС` : `${meta.title} • +${meta.add} (ВСЕГО ${meta.end})`;
     sub.textContent = autoBonusMelody
-      ? `Мелодия открыта как бонус (жми «▶ Оригинал» или «🚪 Уйти»)`
+      ? `Мелодия открыта как бонус`
       : (byEar === 0 ? `Видны все ${meta.add} ноты` : `Видны ${shown} первые ноты, скрыто: ${byEar} (есть в 🏮)`);
     verse.textContent = meta.verse;
     document.getElementById('lbl-total-notes').textContent = meta.end;
@@ -1194,11 +1233,13 @@ function updateAllUI() {
     document.getElementById('btn-quest-create').classList.toggle('create-tut-pulse', isWonDay);
 
     const canLeaveNext = (navContext.from !== 'victory') || isWonDay || autoBonusMelody;
-    leaveBtn.classList.toggle('ready-leave', canLeaveNext && (isWonDay || autoBonusMelody));
+    const isLeaveGreen = canLeaveNext && (isWonDay || autoBonusMelody);
+    leaveBtn.classList.toggle('ready-leave', isLeaveGreen);
+    leaveBg.src = isLeaveGreen ? 'btn_green.png' : 'btn_red.png';
   } else {
     badge.className = 'day-badge create-mode';
-    badge.textContent = isTwoRowInstrument() ? '✦ СОЗДАНИЕ • 2 РЯДА (16 НОТ) ✦' : '✦ СОЗДАНИЕ МЕЛОДИИ ✦';
-    sub.textContent = `Ноты: ${customDraft.length}/${budget}` + (isTwoRowInstrument() ? ' • вверху/справа выше, внизу/слева ниже' : '');
+    badge.textContent = isTwoRowInstrument() ? '✦ СОЗДАНИЕ • 2 РЯДА ✦' : '✦ СОЗДАНИЕ МЕЛОДИИ ✦';
+    sub.textContent = `Ноты: ${customDraft.length}/${budget}` + (isTwoRowInstrument() ? ' • вверху выше, внизу ниже' : '');
     verse.textContent = savedCustom
       ? `Сохранено ${savedCustom.notes.length} нот — выбери настроение и жми «🎼 Продлить»`
       : 'Наиграй мотив и нажми «🎼 Продлить»!';
@@ -1265,10 +1306,9 @@ function launchNoahSparks(x0, y0, x1, y1, color, count, onArrive) {
   }
 }
 
-// Позиция кружков нот (в режиме подбора справа оставляем место под кнопку ↺)
 function getBeadPos(i, nCount, staffY = 442, archH = 22, isQuest = false) {
   const xL = isQuest ? 52 : (nCount > 8 ? 44 : 70);
-  const xR = isQuest ? 444 : (nCount > 8 ? W - 44 : W - 70);
+  const xR = isQuest ? 442 : (nCount > 8 ? W - 44 : W - 70);
   const t = nCount <= 1 ? 0.5 : i / (nCount - 1), bx = xL + t * (xR - xL);
   const by = (1 - t) * (1 - t) * (staffY + 6) + 2 * (1 - t) * t * (staffY - archH) + t * t * (staffY + 6);
   return { x: bx, y: by };
@@ -1278,7 +1318,7 @@ function drawTopNoteStaff() {
   if (mode === 'quest') {
     const meta = DAYS_META[currentDay - 1], nCount = meta.add, shownCount = getCurrentShowCount(), staffY = 442;
     c.save(); c.strokeStyle = 'rgba(235, 195, 118, 0.36)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(42, staffY + 8); c.quadraticCurveTo(248, staffY - 22, 456, staffY + 8); c.stroke(); c.restore();
+    c.beginPath(); c.moveTo(42, staffY + 8); c.quadraticCurveTo(247, staffY - 22, 454, staffY + 8); c.stroke(); c.restore();
 
     for (let i = 0; i < nCount; i++) {
       const { x: bx, y: by } = getBeadPos(i, nCount, staffY, 22, true);
@@ -1312,9 +1352,9 @@ function drawTopNoteStaff() {
     if (topBeadGlow.length < total) while (topBeadGlow.length < total) topBeadGlow.push(0);
     const perRow = total <= 9 ? total : (total <= 27 ? 9 : (total <= 48 ? 12 : 14));
     const rows = Math.ceil(total / perRow);
-    const rowSpacing = rows <= 2 ? 38 : (rows === 3 ? 29 : (rows === 4 ? 23 : 19.5));
-    const startY = rows === 1 ? 430 : (rows === 2 ? 404 : (rows === 3 ? 388 : 374));
-    const archH = rows >= 3 ? 4 : 11;
+    const rowSpacing = rows <= 2 ? 32 : (rows === 3 ? 25 : (rows === 4 ? 20 : 17.5));
+    const startY = rows === 1 ? 436 : (rows === 2 ? 416 : (rows === 3 ? 404 : 394));
+    const archH = rows >= 3 ? 4 : 9;
 
     for (let rIdx = 0; rIdx < rows; rIdx++) {
       const start = rIdx * perRow, end = Math.min(total, start + perRow), rowCount = end - start, staffY = startY + rIdx * rowSpacing;
@@ -1325,8 +1365,8 @@ function drawTopNoteStaff() {
         const idx = start + j, { x, y } = getBeadPos(j, rowCount, staffY, archH, false);
         topBeadGlow[idx] = (topBeadGlow[idx] || 0) * 0.9;
         const g = topBeadGlow[idx], isPlaying = (idx === activeTopBead), item = customDraft[idx], hasNote = !!item, isLongHold = item && item.holdMs > 280;
-        const baseR = rows <= 2 ? 12 : (rows === 3 ? 10.5 : (rows === 4 ? 9.2 : 8.2));
-        const r = Math.max(4, baseR + g * 3.2);
+        const baseR = rows <= 2 ? 11.2 : (rows === 3 ? 9.6 : (rows === 4 ? 8.6 : 7.8));
+        const r = Math.max(4, baseR + g * 3.0);
 
         if (hasNote || isPlaying) {
           const hg = c.createRadialGradient(x, y, 2, x, y, r + 9);
@@ -1342,16 +1382,13 @@ function drawTopNoteStaff() {
         c.lineWidth = hasNote ? 1.8 : 1.1; c.stroke();
 
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        if (hasNote) { c.fillStyle = '#1f0e33'; c.font = `bold ${rows >= 4 ? 7.2 : 8.5}px system-ui`; c.fillText(getNoteMeta(item.note).short, x, y + 0.5); }
-        else { c.fillStyle = 'rgba(215, 178, 255, 0.38)'; c.font = `bold ${rows >= 4 ? 7.2 : 8.5}px system-ui`; c.fillText(idx + 1, x, y + 0.5); }
+        if (hasNote) { c.fillStyle = '#1f0e33'; c.font = `bold ${rows >= 4 ? 6.8 : 8}px system-ui`; c.fillText(getNoteMeta(item.note).short, x, y + 0.5); }
+        else { c.fillStyle = 'rgba(215, 178, 255, 0.38)'; c.font = `bold ${rows >= 4 ? 6.8 : 8}px system-ui`; c.fillText(idx + 1, x, y + 0.5); }
       }
     }
   }
 }
 
-// =========================================================
-// ОТРИСОВКА ВСЕХ 9 ИНСТРУМЕНТОВ
-// =========================================================
 function drawOrbWithNoteLabel(x, y, r, g, tier, showLabel, noteId, fontPx = 9.5) {
   const safeR = Math.max(4, r);
   if (g > 0.05) {
@@ -1655,32 +1692,48 @@ function renderCanvas(now) {
   });
 
   bgStars.forEach(s => {
-    const a = 0.2 + 0.45 * Math.sin(sec * 1.8 + s.ph);
-    c.fillStyle = `rgba(240, 246, 255, ${a.toFixed(2)})`; c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill();
+    const a = 0.16 + 0.40 * Math.sin(sec * 1.8 + s.ph);
+    c.fillStyle = `rgba(255, 244, 210, ${a.toFixed(2)})`; c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill();
   });
 
+  // Мягкое сияние поверх нарисованного созвездия/звезды на m.png
   sceneFlash *= 0.93;
-  const starCol = mode === 'create' ? '#d8b4ff' : meta.color, starY = mode === 'create' ? 178 : 222, glowR = Math.max(20, (mode === 'create' ? 78 : 110) + sceneFlash * 85);
-  const aura = c.createRadialGradient(W / 2, starY, 10, W / 2, starY, glowR);
-  aura.addColorStop(0, starCol + 'aa'); aura.addColorStop(0.45, starCol + '33'); aura.addColorStop(1, 'rgba(0,0,0,0)');
+  const starCol = mode === 'create' ? '#d8b4ff' : meta.color;
+  const starY = 178;
+  const glowR = Math.max(24, 72 + sceneFlash * 78);
+  const aura = c.createRadialGradient(W / 2, starY, 6, W / 2, starY, glowR);
+  aura.addColorStop(0, starCol + '99'); aura.addColorStop(0.45, starCol + '30'); aura.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = aura; c.beginPath(); c.arc(W / 2, starY, glowR, 0, Math.PI * 2); c.fill();
 
   c.save(); c.translate(W / 2, starY); c.rotate(sec * 0.14);
   const rayCount = 6 + displayDay * 2;
   for (let i = 0; i < rayCount; i++) {
     c.rotate((Math.PI * 2) / rayCount);
-    const len = (mode === 'create' ? 60 : 74) + sceneFlash * 52 + Math.sin(sec * 2 + i) * 7;
+    const len = 50 + sceneFlash * 46 + Math.sin(sec * 2 + i) * 6;
     const rg = c.createLinearGradient(0, 0, len, 0);
-    rg.addColorStop(0, `rgba(255, 232, 165, ${Math.min(1, 0.18 + sceneFlash * 0.25).toFixed(3)})`); rg.addColorStop(1, 'rgba(255, 220, 140, 0)');
-    c.fillStyle = rg; c.beginPath(); c.moveTo(0, -4); c.lineTo(len, -14); c.lineTo(len, 14); c.lineTo(0, 4); c.closePath(); c.fill();
+    rg.addColorStop(0, `rgba(255, 232, 165, ${Math.min(1, 0.18 + sceneFlash * 0.28).toFixed(3)})`); rg.addColorStop(1, 'rgba(255, 220, 140, 0)');
+    c.fillStyle = rg; c.beginPath(); c.moveTo(0, -3); c.lineTo(len, -12); c.lineTo(len, 12); c.lineTo(0, 3); c.closePath(); c.fill();
   }
   c.restore();
 
-  c.fillStyle = mode === 'create' ? '#2c1e4a' : '#183254';
-  c.beginPath(); c.arc(W / 2, starY, Math.max(10, (mode === 'create' ? 38 : 56) + sceneFlash * 5), 0, Math.PI * 2); c.fill();
-  c.strokeStyle = starCol; c.lineWidth = 2.5; c.stroke();
+  if (starImgReady) {
+    const sSize = 62 + sceneFlash * 22 + Math.sin(sec * 2.4) * 3;
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    c.globalAlpha = Math.min(1, 0.55 + sceneFlash * 0.42);
+    c.translate(W / 2, starY);
+    c.rotate(sec * 0.08);
+    c.drawImage(starImg, -sSize / 2, -sSize / 2, sSize, sSize);
+    c.restore();
+  }
 
   drawTopNoteStaff();
+
+  // Рисуем инструмент и искры внутри окна 480..910px над пергаментом!
+  c.save();
+  c.translate(INST_OX, INST_OY);
+  c.scale(INST_SX, INST_SY);
+  c.translate(-INST_OX, -INST_OY);
 
   if (inst === 'flute') drawPanFlute();
   else if (inst === 'bamboo_flute') drawBambooFlute();
@@ -1699,6 +1752,7 @@ function renderCanvas(now) {
     c.beginPath(); c.arc(sp.x, sp.y, Math.max(0.2, sp.r * sp.life), 0, Math.PI * 2); c.fill();
   }
   c.globalAlpha = 1;
+  c.restore();
 
   fxCtx.clearRect(0, 0, W, H);
   for (let i = fxSparks.length - 1; i >= 0; i--) {
@@ -1868,8 +1922,6 @@ function stopPlayback() {
   activeSoloVoices.forEach(v => { try { v.release(0.25); } catch (_) {} }); activeSoloVoices = [];
   releaseAllActiveTouches(); document.getElementById('song-fill').style.width = '0%'; updateAllUI();
 }
-// Игрок сам нажал на инструмент: прерываем проигрыш подсказки, но НЕ трогаем
-// активные касания — иначе первые нажатия после входа в сцену терялись («0 из 3»).
 function cancelPlaybackForInput() {
   if (!isBusyPlaying && !isSongPlaying) return;
   timers.forEach(t => clearTimeout(t)); timers = [];
@@ -1992,12 +2044,12 @@ function verifyFullAttempt() {
   if (goodCount === targetSlice.length) {
     isWonDay = true; hasCheckedFailed = false; tutStep = 3;
     markMusicDayCompleted(currentDay);
-    updateAllUI(); playWinChime(); spawnSparks(W / 2, 222, '#ffe885', 38);
+    updateAllUI(); playWinChime(); spawnSparks(W / 2, 178, '#ffe885', 38);
     const nextHint = navContext.from === 'victory' ? 'Жми «🚪 Уйти» в следующий день или «✨ Создать»!' : 'Нажми «✨ Создать» или «🚪 Уйти»!';
     setStatus(`🎉 БРАВО! ${nextHint}`, 'good');
     setTimeout(() => { playAllUpToCurrentDay(() => { if (isWonDay && mode === 'quest') {
       setStatus(`✦ Готово! Жми «🚪 Уйти» или «✨ Создать»!`, 'tut');
-      if (currentDay===7 && navContext.from==='victory' && !navContext.replay) window.BibleMelodies?.showChapterComplete();
+      if (currentDay === 7 && navContext.from === 'victory' && !navContext.replay) window.BibleMelodies?.showChapterComplete();
     } }); }, 800);
   } else {
     hasCheckedFailed = true; updateAllUI(); playErrorThud();
@@ -2019,7 +2071,7 @@ function useLanternHint() {
   sendBridge({ type: 'GAME_USE_MUSIC_LANTERN', day: currentDay, shownExtra: extraShownPerDay[currentDay - 1] });
 
   const newShown = getCurrentShowCount(), lanEl = document.getElementById('btn-lantern');
-  const fromPt = getElCenterInPhone(lanEl) || { x: 460, y: 1120 }, toBead = getBeadPos(newShown - 1, meta.add, 442, 22, true);
+  const fromPt = getElCenterInPhone(lanEl) || { x: 460, y: 1080 }, toBead = getBeadPos(newShown - 1, meta.add, 442, 22, true);
   updateAllUI();
   launchNoahSparks(fromPt.x, fromPt.y, toBead.x, toBead.y, '#ffd56b', 7, () => {
     topBeadGlow[newShown - 1] = 1.0;
@@ -2039,8 +2091,8 @@ function leaveMusicScreen() {
     }
     markMusicDayCompleted(currentDay);
     if (navContext.replay) {
-      if (isEmbedded) sendBridge({type:'GAME_NAVIGATE',target:'earth',openChapters:true});
-      else window.location.href='../../earth/index.html?chapters=1';
+      if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'earth', openChapters: true });
+      else window.location.href = '../../earth/index.html?chapters=1';
       return;
     }
     if (currentDay === 7) { window.BibleMelodies?.showChapterComplete(); return; }
@@ -2052,7 +2104,7 @@ function leaveMusicScreen() {
 
   if (navContext.from === 'level' && navContext.returnTarget) {
     if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', ...navContext.returnTarget });
-    else {const d=navContext.returnTarget.day || 1;window.location.href=`../${d}day/${d}day.html${navContext.replay?'?replay=1':''}`;}
+    else { const d = navContext.returnTarget.day || 1; window.location.href = `../${d}day/${d}day.html${navContext.replay ? '?replay=1' : ''}`; }
     return;
   }
 
@@ -2151,7 +2203,6 @@ function playAllUpToCurrentDay(onComplete) {
 // =========================================================
 let lastInstChip = { box: '', inst: '', t: 0 };
 function activateInstChip(boxId, inst) {
-  // pointerdown и click приходят оба — защита от двойного применения
   const now = performance.now();
   if (lastInstChip.box === boxId && lastInstChip.inst === inst && now - lastInstChip.t < 450) return;
   lastInstChip = { box: boxId, inst, t: now };
@@ -2176,7 +2227,6 @@ function populatePhoneDropdowns() {
       btn.className = 'dd-inst-opt';
       btn.dataset.inst = instId;
       btn.textContent = getInstDisplayName(instId);
-      // pointerdown срабатывает и на тач, и на мышь (не зависит от нативного select)
       btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); activateInstChip(boxId, instId); });
       btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); activateInstChip(boxId, instId); });
       box.appendChild(btn);
@@ -2248,13 +2298,13 @@ function restartDay1Tut() {
 }
 
 // =========================================================
-// 7. КЛИКИ ПО КРУЖКАМ СВЕРХУ + ПОЛИФОНИЯ НА ИНСТРУМЕНТЕ
+// 7. КЛИКИ ПО КРУЖКАМ СВЕРХУ + ПОЛИФОНИЯ НА ИНСТРУМЕНТЕ (С ОБРАТНЫМ МАСШТАБОМ)
 // =========================================================
 phoneFrame.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); return false; });
 canvas.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); return false; });
 
 function tryHitTopBead(x, y) {
-  if (y < 345 || y > 485) return false;
+  if (y < 365 || y > 490) return false;
   if (mode === 'quest') {
     if (isWonDay) return false;
     const meta = DAYS_META[currentDay - 1];
@@ -2274,9 +2324,9 @@ function tryHitTopBead(x, y) {
     const total = getCustomNoteBudget();
     const perRow = total <= 9 ? total : (total <= 27 ? 9 : (total <= 48 ? 12 : 14));
     const rows = Math.ceil(total / perRow);
-    const rowSpacing = rows <= 2 ? 38 : (rows === 3 ? 29 : (rows === 4 ? 23 : 19.5));
-    const startY = rows === 1 ? 430 : (rows === 2 ? 404 : (rows === 3 ? 388 : 374));
-    const archH = rows >= 3 ? 4 : 11;
+    const rowSpacing = rows <= 2 ? 32 : (rows === 3 ? 25 : (rows === 4 ? 20 : 17.5));
+    const startY = rows === 1 ? 436 : (rows === 2 ? 416 : (rows === 3 ? 404 : 394));
+    const archH = rows >= 3 ? 4 : 9;
     for (let i = customDraft.length - 1; i >= 0; i--) {
       const rIdx = Math.floor(i / perRow), j = i % perRow, start = rIdx * perRow, rowCount = Math.min(total, start + perRow) - start;
       const { x: bx, y: by } = getBeadPos(j, rowCount, startY + rIdx * rowSpacing, archH, false);
@@ -2311,14 +2361,17 @@ function releaseTouchVoice(ts, isSwipeTransition = false) {
 }
 
 function findKeyAt(x, y) {
+  // Перевод экранных координат в координаты области инструмента (масштаб INST_SX, INST_SY)
+  const lx = INST_OX + (x - INST_OX) / INST_SX;
+  const ly = INST_OY + (y - INST_OY) / INST_SY;
   let hitKey = null, bestD = Infinity;
   instKeys.forEach(k => {
-    if (y < k.hitTop || y > k.hitBot) return;
+    if (ly < k.hitTop || ly > k.hitBot) return;
     if (k.isVertical) {
-      if (x < k.hitLeft || x > k.hitRight) return;
-      const d = Math.hypot(x - k.x, y - k.y); if (d < bestD) { bestD = d; hitKey = k; }
+      if (lx < k.hitLeft || lx > k.hitRight) return;
+      const d = Math.hypot(lx - k.x, ly - k.y); if (d < bestD) { bestD = d; hitKey = k; }
     } else {
-      const d = Math.abs(x - k.x); if (d < 32 && d < bestD) { bestD = d; hitKey = k; }
+      const d = Math.abs(lx - k.x); if (d < 34 && d < bestD) { bestD = d; hitKey = k; }
     }
   });
   return hitKey;
@@ -2368,7 +2421,6 @@ canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault(); initAudio();
   const rect = canvas.getBoundingClientRect();
   const x = (e.clientX - rect.left) * (W / rect.width), y = (e.clientY - rect.top) * (H / rect.height);
-  // Нажатие по инструменту/кружкам всегда прерывает автопроигрыш нот и засчитывается
   cancelPlaybackForInput();
   if (tryHitTopBead(x, y)) return;
   const hitKey = findKeyAt(x, y); if (!hitKey) return;
@@ -2383,7 +2435,7 @@ canvas.addEventListener('pointermove', (e) => {
   cancelPlaybackForInput();
   const rect = canvas.getBoundingClientRect();
   const x = (e.clientX - rect.left) * (W / rect.width), y = (e.clientY - rect.top) * (H / rect.height);
-  if (y < 485 || y > 1058) { if (ts.heldKey) releaseTouchVoice(ts, false); ts.lastKeyIdx = -1; ts.lastRow = -1; return; }
+  if (y < 475 || y > 930) { if (ts.heldKey) releaseTouchVoice(ts, false); ts.lastKeyIdx = -1; ts.lastRow = -1; return; }
   const hitKey = findKeyAt(x, y); if (!hitKey || hitKey.idx === ts.lastKeyIdx) return;
   if (ts.lastKeyIdx !== -1 && ts.lastRow === hitKey.row && Math.abs(hitKey.idx - ts.lastKeyIdx) > 1) {
     const step = hitKey.idx > ts.lastKeyIdx ? 1 : -1;
@@ -2435,8 +2487,8 @@ function applySavedMelodyConfigIfPresent() {
       if (saved.dataUrl) INSTRUMENT_CONFIG[id].dataUrl = saved.dataUrl;
     });
   }
-  const a1 = (sceneDim * 0.65).toFixed(2), a2 = Math.min(0.97, sceneDim * 1.05).toFixed(2), a3 = Math.min(0.99, sceneDim * 1.18).toFixed(2);
-  document.getElementById('scene-dim-layer').style.background = `linear-gradient(180deg, rgba(6,11,22,${a1}) 0%, rgba(5,10,20,${a2}) 45%, rgba(4,8,16,${a3}) 100%)`;
+  const a1 = (sceneDim * 0.04).toFixed(2), a2 = Math.min(0.14, sceneDim * 0.14).toFixed(2), a3 = Math.min(0.22, sceneDim * 0.22).toFixed(2);
+  document.getElementById('scene-dim-layer').style.background = `linear-gradient(180deg, rgba(6,11,22,${a1}) 0%, rgba(5,10,20,${a2}) 48%, rgba(4,8,16,${a3}) 100%)`;
 }
 
 let lastSyncSignature = '';
@@ -2463,8 +2515,6 @@ function applyGameStateSync(st, ctxObj) {
   const requestedDay = (ctxObj && ctxObj.day) ? ctxObj.day : (st.currentMusicDay || 1);
   currentDay = Math.max(1, Math.min(maxD, requestedDay));
 
-  // Повторные синхронизации от родителя не должны сбрасывать попытку,
-  // ноты и статус во время проигрывания мелодии (это мешало проверке).
   const signature = JSON.stringify([
     currentDay, st.completedMusicDays || [], st.currentMusicDay, st.musicExtraShown || {},
     st.bonusCreateNotes || 0, s.autoBonusMelody, s.tutMusicEnabled, s.questInstrument, s.createInstrument,
@@ -2474,8 +2524,6 @@ function applyGameStateSync(st, ctxObj) {
   const instChanged = questInstrument !== prevQuestInst || createInstrument !== prevCreateInst;
   lastSyncSignature = signature;
 
-  // Сбрасываем набранные ноты только при первом входе или смене дня.
-  // Иначе любое сообщение родителя (фонарь, настройки, сохранение) стирало попытку.
   if (dayChanged) {
     if (!isBusyPlaying) initDayState(); else updateAllUI();
   } else {
@@ -2484,7 +2532,6 @@ function applyGameStateSync(st, ctxObj) {
     updateAllUI();
   }
 
-  // Во время авто-проигрыша нот статус уже выставлен playOriginalHint()
   if (isBusyPlaying) {
     autoPlayStoryNotes();
     return;
@@ -2508,8 +2555,6 @@ function applyGameStateSync(st, ctxObj) {
     setStatus(`День ${currentDay}: нажми «▶ Оригинал» и повтори ${DAYS_META[currentDay - 1].add} нот`);
   }
 
-  // Ноты дня, которые должны звучать по сюжету, проигрываются сами
-  // сразу при входе в Музыку — как будто уже нажата кнопка «▶ Оригинал».
   autoPlayStoryNotes();
 }
 
@@ -2520,10 +2565,8 @@ function autoPlayStoryNotes() {
   let attempts = 0;
   const tryPlay = () => {
     if (mode !== 'quest' || isBusyPlaying) return;
-    // Игрок уже начал подбирать ноты сам — не перебиваем его автопоказом
     if (playerGuess.length > 0 || isWonDay) return;
     initAudio();
-    // Ждём, пока браузер разрешит звук (после касания на заставке)
     if (ctx && ctx.state !== 'running') {
       if (++attempts < 24) setTimeout(tryPlay, 400);
       return;
@@ -2532,7 +2575,6 @@ function autoPlayStoryNotes() {
   };
   setTimeout(tryPlay, 480);
 }
-// Любое касание в сцене будит звуковой контекст для авто-проигрыша нот
 ['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
   window.addEventListener(ev, () => { initAudio(); }, { capture: true, passive: true })
 );

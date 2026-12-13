@@ -1,0 +1,148 @@
+{
+  "canvas": { "width": 1080, "height": 2400 },
+  "layers": [
+    {
+      "name": "m",
+      "file": "m.png",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 2400,
+      "centerX": 540,
+      "centerY": 1200,
+      "zIndex": 0
+    },
+    {
+      "name": "btn_red",
+      "file": "btn_red.png",
+      "x": 369,
+      "y": 1944,
+      "width": 352,
+      "height": 154,
+      "centerX": 545,
+      "centerY": 2021,
+      "zIndex": 1
+    },
+    {
+      "name": "btn_purple",
+      "file": "btn_purple.png",
+      "x": 702,
+      "y": 1944,
+      "width": 328,
+      "height": 154,
+      "centerX": 866,
+      "centerY": 2021,
+      "zIndex": 2
+    },
+    {
+      "name": "btn_green",
+      "file": "btn_green.png",
+      "x": 151,
+      "y": 2080,
+      "width": 396,
+      "height": 155,
+      "centerX": 349,
+      "centerY": 2157.5,
+      "zIndex": 3
+    },
+    {
+      "name": "btn_blue",
+      "file": "btn_blue.png",
+      "x": 541,
+      "y": 2080,
+      "width": 363,
+      "height": 155,
+      "centerX": 722.5,
+      "centerY": 2157.5,
+      "zIndex": 4
+    },
+    {
+      "name": "btn_amber",
+      "file": "btn_amber.png",
+      "x": 58,
+      "y": 1944,
+      "width": 327,
+      "height": 149,
+      "centerX": 221.5,
+      "centerY": 2018.5,
+      "zIndex": 5
+    },
+    {
+      "name": "status_ribbon",
+      "file": "status_ribbon.png",
+      "x": 186,
+      "y": 662,
+      "width": 719,
+      "height": 152,
+      "centerX": 545.5,
+      "centerY": 738,
+      "zIndex": 6
+    },
+    {
+      "name": "wallet_badge",
+      "file": "wallet_badge.png",
+      "x": 732,
+      "y": 2081,
+      "width": 289,
+      "height": 154,
+      "centerX": 876.5,
+      "centerY": 2158,
+      "zIndex": 7
+    },
+    {
+      "name": "day__2_name",
+      "file": "day__2_name.png",
+      "x": 290,
+      "y": 29,
+      "width": 502,
+      "height": 115,
+      "centerX": 541,
+      "centerY": 86.5,
+      "zIndex": 8
+    },
+    {
+      "name": "arrow_l",
+      "file": "arrow_l.png",
+      "x": 198,
+      "y": 29,
+      "width": 121,
+      "height": 122,
+      "centerX": 258.5,
+      "centerY": 90,
+      "zIndex": 9
+    },
+    {
+      "name": "arrow_r",
+      "file": "arrow_r.png",
+      "x": 776,
+      "y": 30,
+      "width": 121,
+      "height": 121,
+      "centerX": 836.5,
+      "centerY": 90.5,
+      "zIndex": 10
+    },
+    {
+      "name": "back",
+      "file": "back.png",
+      "x": 22,
+      "y": 23,
+      "width": 169,
+      "height": 178,
+      "centerX": 106.5,
+      "centerY": 112,
+      "zIndex": 11
+    },
+    {
+      "name": "settings",
+      "file": "settings.png",
+      "x": 926,
+      "y": 23,
+      "width": 159,
+      "height": 174,
+      "centerX": 1005.5,
+      "centerY": 110,
+      "zIndex": 12
+    }
+  ]
+}
