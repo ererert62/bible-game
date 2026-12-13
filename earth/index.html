@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — Главное меню</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="textures.js" onerror="window.__noTexturesJs=true"></script>
+  <script src="scene_config.js" onerror="window.__noConfigJs=true"></script>
+  <script src="../bg_music.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040914;
+      overflow: hidden;
+      font-family: 'Lora', Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: #040914;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
+      flex-shrink: 0;
+    }
+    .scene-layer {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    #sky-bg { opacity: 0; will-change: opacity; }
+    #intro-sky-darkness {
+      position: absolute; inset: 0; z-index: 12; pointer-events: none;
+      background: radial-gradient(circle at 540px 1020px, rgba(6, 12, 26, 0.55) 0%, rgba(2, 6, 15, 0.85) 75%);
+    }
+    #stars-canvas { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+    #sun-wrap {
+      position: absolute; left: 318px; top: 698px; width: 445px; height: 502px;
+      z-index: 13; pointer-events: none; will-change: transform, opacity;
+    }
+    #sun-img {
+      width: 100%; height: 100%; display: block;
+      transform-origin: 50% 48%; will-change: transform;
+      filter: drop-shadow(0 0 35px rgba(255, 205, 95, 0.75));
+    }
+    #sun-rays-back { position: absolute; inset: 0; z-index: 13; pointer-events: none; mix-blend-mode: screen; }
+    #sun-rays-front { position: absolute; inset: 0; z-index: 25; pointer-events: none; mix-blend-mode: screen; }
+    #earth-wrap {
+      position: absolute; left: 117px; top: 897px; width: 816px; height: 834px;
+      z-index: 16; pointer-events: none; opacity: 0; will-change: transform, opacity;
+    }
+    #earth-gl {
+      position: absolute; left: -62px; top: -56px; width: 940px; height: 940px;
+      cursor: grab; pointer-events: auto; touch-action: none; border-radius: 50%;
+    }
+    #earth-gl:active { cursor: grabbing; }
+    #spin-hint {
+      position: absolute; left: 50%; top: 1030px; transform: translateX(-50%);
+      z-index: 24; pointer-events: none;
+      color: rgba(245, 232, 205, 0.85);
+      background: rgba(10, 18, 34, 0.65);
+      border: 1px solid rgba(245, 210, 140, 0.35);
+      padding: 8px 24px; border-radius: 30px;
+      font-size: 26px; letter-spacing: 1px;
+      opacity: 0; transition: opacity 0.6s ease;
+    }
+    #spin-hint.show { opacity: 1; }
+    #dust-canvas { position: absolute; inset: 0; z-index: 26; pointer-events: none; }
+
+    .menu-btn {
+      position: absolute; cursor: pointer; pointer-events: none;
+      will-change: transform, opacity; transition: filter 0.16s ease;
+    }
+    .menu-btn.ready { pointer-events: auto; }
+    .menu-btn.ready:hover { filter: brightness(1.09) drop-shadow(0 0 18px rgba(255, 210, 125, 0.45)); }
+    .menu-btn.ready:active img { transform: scale(0.95); }
+    .menu-btn img { width: 100%; height: 100%; display: block; transition: transform 0.12s ease; }
+
+    #toast {
+      position: absolute; left: 50%; top: 790px;
+      transform: translateX(-50%) translateY(15px);
+      z-index: 950;
+      background: rgba(16, 27, 46, 0.94); color: #f7efe2;
+      border: 2px solid #e0a97b; padding: 18px 42px; border-radius: 40px;
+      font-size: 32px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 1000;
+      background: rgba(6, 11, 22, 0.82); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 55px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 920px; background: #142138; border: 4px solid #d4a65a;
+      border-radius: 36px; padding: 52px; color: #f5ede0;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85); text-align: center;
+    }
+    .modal-card h2 { font-size: 50px; margin: 0 0 30px; color: #f3c878; letter-spacing: 2px; }
+    .chapter-list { display: flex; flex-direction: column; gap: 18px; margin-bottom: 36px; text-align: left; max-height:1300px; overflow:auto; }
+    .chapter-list summary { list-style:none; cursor:pointer; }
+    .chapter-list summary::-webkit-details-marker { display:none; }
+    .chapter-days { display:flex; flex-direction:column; padding:12px 14px 20px; gap:12px; }
+    .chapter-day { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px; color:#e8e1d4; background:rgba(209,181,130,.07); border:1px solid rgba(211,183,132,.23); border-radius:20px; font:28px Georgia; text-align:left; cursor:pointer; }
+    .chapter-day small { color:#bfc9d3; font-size:21px; white-space:nowrap; }
+    .chapter-day.done { border-color:rgba(207,182,118,.46); }
+    .chapter-day:disabled { opacity:.4; cursor:not-allowed; }
+    .chapter-planned { font-size:27px; color:#b7c4d4; padding:10px 22px; line-height:1.5; }
+    .chapter-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 24px 30px; border-radius: 22px;
+      background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(224, 169, 123, 0.35);
+      font-size: 32px; cursor: pointer; transition: background 0.15s;
+    }
+    .chapter-item:hover { background: rgba(224, 169, 123, 0.16); }
+    .chapter-item.music-item {
+      background: linear-gradient(90deg, rgba(64, 42, 102, 0.45), rgba(35, 52, 88, 0.55));
+      border-color: rgba(215, 178, 255, 0.55);
+    }
+    .chapter-item.locked { opacity: 0.48; cursor: not-allowed; }
+    .chapter-badge { font-size: 27px; color: #f3c878; font-weight: 700; white-space: nowrap; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); font-size: 34px; text-align: left; gap: 20px;
+    }
+    .setting-row input[type="checkbox"] { width: 52px; height: 52px; accent-color: #d4a65a; cursor: pointer; flex-shrink: 0; }
+    .setting-vol { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .setting-vol input[type="range"] { width: 260px; accent-color: #d4a65a; cursor: pointer; touch-action: auto; }
+    .setting-vol-val { min-width: 68px; text-align: right; color: #f3c878; font-weight: 700; }
+    .modal-close {
+      margin-top: 22px;
+      background: linear-gradient(180deg, #d88f5f, #b5693d);
+      color: #fff; border: 3px solid #f7ebd7; border-radius: 50px;
+      padding: 20px 64px; font-size: 36px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="viewport">
+    <div id="stage">
+      <img id="sky-bg" src="back.png" class="scene-layer" style="left:0; top:0; width:1080px; height:2400px; z-index:1;">
+
+      <img id="l-cloud17_copy" src="cloud17_copy.png" class="scene-layer" style="left:0; top:1417px; width:1080px; height:728px; z-index:2;">
+      <img id="l-cloud12"      src="cloud12.png"      class="scene-layer" style="left:92px; top:533px; width:902px; height:574px; z-index:3;">
+      <img id="l-cloud10"      src="cloud10.png"      class="scene-layer" style="left:0; top:773px; width:631px; height:248px; z-index:4;">
+      <img id="l-cloud13"      src="cloud13.png"      class="scene-layer" style="left:445px; top:1052px; width:635px; height:478px; z-index:5;">
+      <img id="l-cloud13_copy" src="cloud13_copy.png" class="scene-layer" style="left:0; top:938px; width:631px; height:478px; z-index:6;">
+      <img id="l-cloud11"      src="cloud11.png"      class="scene-layer" style="left:445px; top:712px; width:635px; height:269px; z-index:7;">
+      <img id="l-cloud8"       src="cloud8.png"       class="scene-layer" style="left:50px; top:926px; width:465px; height:189px; z-index:8;">
+      <img id="l-cloud9"       src="cloud9.png"       class="scene-layer" style="left:605px; top:926px; width:465px; height:198px; z-index:9;">
+      <img id="l-cloud"        src="cloud.png"        class="scene-layer" style="left:699px; top:0; width:381px; height:181px; z-index:10;">
+      <img id="l-cloud2"       src="cloud2.png"       class="scene-layer" style="left:876px; top:230px; width:204px; height:121px; z-index:11;">
+      <img id="l-cloud3"       src="cloud3.png"       class="scene-layer" style="left:0; top:174px; width:258px; height:202px; z-index:12;">
+
+      <div id="intro-sky-darkness"></div>
+      <canvas id="stars-canvas" width="1080" height="2400"></canvas>
+
+      <canvas id="sun-rays-back" width="1080" height="2400"></canvas>
+      <div id="sun-wrap"><img id="sun-img" src="sun.png" alt=""></div>
+
+      <img id="l-cloud4" src="cloud4.png" class="scene-layer" style="left:0; top:0; width:433px; height:167px; z-index:14;">
+      <img id="l-cloud5" src="cloud5.png" class="scene-layer" style="left:254px; top:79px; width:659px; height:366px; z-index:15;">
+
+      <div id="earth-wrap"><canvas id="earth-gl" width="940" height="940"></canvas></div>
+      <div id="spin-hint">↻ Покрути Землю пальцем</div>
+
+      <img id="l-cloud15_copy"   src="cloud15_copy.png"   class="scene-layer" style="left:0; top:1660px; width:543px; height:397px; z-index:17;">
+      <img id="l-cloud15_copy_2" src="cloud15_copy_2.png" class="scene-layer" style="left:712px; top:1973px; width:368px; height:406px; z-index:18;">
+      <img id="l-cloud17"        src="cloud17.png"        class="scene-layer" style="left:432px; top:1959px; width:648px; height:441px; z-index:19;">
+      <img id="l-cloud16"        src="cloud16.png"        class="scene-layer" style="left:0; top:1816px; width:575px; height:584px; z-index:20;">
+      <img id="l-cloud6"         src="cloud6.png"         class="scene-layer" style="left:0; top:1100px; width:259px; height:200px; z-index:21;">
+      <img id="l-cloud14"        src="cloud14.png"        class="scene-layer" style="left:0; top:1352px; width:422px; height:444px; z-index:22;">
+      <img id="l-cloud15"        src="cloud15.png"        class="scene-layer" style="left:659px; top:1419px; width:421px; height:508px; z-index:23;">
+      <img id="l-cloud7"         src="cloud7.png"         class="scene-layer" style="left:731px; top:1070px; width:349px; height:215px; z-index:24;">
+
+      <canvas id="sun-rays-front" width="1080" height="2400"></canvas>
+      <canvas id="dust-canvas" width="1080" height="2400"></canvas>
+
+      <img id="l-top_light_blur" src="top_light__blur.png" class="scene-layer" style="left:91px; top:0; width:920px; height:467px; z-index:25;">
+      <img id="l-top_light"      src="top_light.png"      class="scene-layer" style="left:183px; top:54px; width:721px; height:333px; z-index:26;">
+      <img id="l-name"           src="name.png"           class="scene-layer" style="left:151px; top:292px; width:779px; height:381px; z-index:27;">
+      <img id="l-leaf1"          src="leaf1.png"          class="scene-layer" style="left:50px; top:470px; width:233px; height:252px; z-index:28;">
+      <img id="l-leaf2"          src="leaf2.png"          class="scene-layer" style="left:835px; top:427px; width:196px; height:246px; z-index:29;">
+      <img id="l-moon"           src="Layer_6.png"        class="scene-layer" style="left:10px; top:715px; width:197px; height:211px; z-index:30;">
+      <img id="l-pigeon"         src="pigeon.png"         class="scene-layer" style="left:732px; top:684px; width:253px; height:226px; z-index:31;">
+
+      <div id="btn-exit"     class="menu-btn" style="left:234px; top:2046px; width:603px; height:160px; z-index:32;"><img src="exit.png" alt="Выход"></div>
+      <div id="btn-settings" class="menu-btn" style="left:234px; top:1863px; width:603px; height:160px; z-index:33;"><img src="settings.png" alt="Настройки"></div>
+      <div id="btn-book"     class="menu-btn" style="left:234px; top:1681px; width:603px; height:160px; z-index:34;"><img src="book.png" alt="Главы"></div>
+      <div id="btn-play"     class="menu-btn" style="left:234px; top:1483px; width:604px; height:171px; z-index:35;"><img src="play.png" alt="Играть"></div>
+
+      <div id="toast"></div>
+
+      <div id="modal-chapters" class="modal-overlay" onclick="closeModals()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+          <h2>📖 Главы Писания</h2>
+          <div class="chapter-list" id="chapter-list"></div>
+          <button class="modal-close" onclick="closeModals()">Закрыть</button>
+        </div>
+      </div>
+
+      <div id="modal-settings" class="modal-overlay" onclick="closeModals()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+          <h2>⚙ Настройки</h2>
+          <div class="setting-row"><span>Звуки камней и меню</span><input type="checkbox" id="set-sfx" checked></div>
+          <div class="setting-row"><span>Вибрация отклика</span><input type="checkbox" id="set-vibro" checked></div>
+          <div class="setting-row"><span>Обучение и подсказки</span><input type="checkbox" id="set-tut" checked></div>
+          <div class="setting-row"><span>Пропускать подбор в Музыке (бонус)</span><input type="checkbox" id="set-music-bonus"></div>
+          <div class="setting-row">
+            <span>Громкость фоновой музыки</span>
+            <div class="setting-vol">
+              <input type="range" id="set-music-volume" min="0" max="100" step="1" value="70">
+              <span id="val-music-volume" class="setting-vol-val">70%</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Весь прогресс (с Дня 1)</span>
+            <button class="modal-close" style="margin:0; padding:12px 30px; font-size:28px;" onclick="resetEntireGameProgress()">Сбросить</button>
+          </div>
+          <button class="modal-close" onclick="closeModals()">Готово</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// =========================================================
+// 0. МОСТ СОХРАНЕНИЯ И НАВИГАЦИИ
+// =========================================================
+const SAVE_KEY = 'xuni_bible_game_v1';
+const isEmbedded = window.parent && window.parent !== window;
+
+let gameState = {
+  completedDays: [],
+  currentPuzzleDay: 1,
+  completedMusicDays: [],
+  currentMusicDay: 1,
+  settings: {
+    sfxEnabled: true,
+    vibrationEnabled: true,
+    tutorialEnabled: true,
+    autoBonusMelody: false,
+    musicVolume: 0.7
+  }
+};
+
+function readLocalGameState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      gameState = { ...gameState, ...p, settings: { ...gameState.settings, ...(p.settings || {}) } };
+    }
+  } catch (_) {}
+}
+readLocalGameState();
+
+function writeLocalGameState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (_) {}
+}
+
+function sendBridge(msg) {
+  if (isEmbedded) {
+    window.parent.postMessage(msg, '*');
+  }
+}
+
+function bridgeNavigate(target, extra = {}) {
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target, ...extra });
+  } else {
+    if (target === 'playCurrent' || target === 'day') {
+      const d = extra.day || gameState.currentPuzzleDay || 1;
+      if (target==='playCurrent' && gameState.chapterOneCompleted) {window.location.href='../chapter2.html';return;}
+      if (d>=1 && d<=7) window.location.href=`../tutorial/${d}day/${d}day.html${extra.replay?'?replay=1':''}`;
+    } else if (target === 'music') {
+      window.location.href = '../tutorial/1day/music.html';
+    } else if (target === 'chapter2') {
+      window.location.href = '../chapter2.html';
+    } else if (target === 'noah') {
+      showToast('Глава о Ное ещё готовится.');
+    }
+  }
+}
+
+function syncSettingsUI() {
+  const s = gameState.settings || {};
+  sfxEnabled = s.sfxEnabled !== false;
+  document.getElementById('set-sfx').checked = s.sfxEnabled !== false;
+  document.getElementById('set-vibro').checked = s.vibrationEnabled !== false;
+  document.getElementById('set-tut').checked = s.tutorialEnabled !== false;
+  document.getElementById('set-music-bonus').checked = !!s.autoBonusMelody;
+  const vol = (typeof s.musicVolume === 'number') ? Math.max(0, Math.min(1, s.musicVolume)) : 0.7;
+  document.getElementById('set-music-volume').value = Math.round(vol * 100);
+  document.getElementById('val-music-volume').textContent = Math.round(vol * 100) + '%';
+}
+
+function onMusicVolumeInput(e) {
+  const pct = Number(e.target.value);
+  const v = Math.max(0, Math.min(1, pct / 100));
+  document.getElementById('val-music-volume').textContent = pct + '%';
+  updateSetting({ musicVolume: v });
+  window.dispatchEvent(new CustomEvent('bible:bgmusicvolume', { detail: { volume: v } }));
+}
+
+function renderChaptersModal() {
+  const list=document.getElementById('chapter-list');
+  const completed=gameState.completedDays || [];
+  const titles=['Свет','Небесная твердь','Суша и растения','Светила','Рыбы и птицы','Звери и человек','День покоя'];
+  const current=Math.min(7,Math.max(gameState.currentPuzzleDay || 1,completed.length ? Math.max(...completed)+1 : 1));
+  const chapterTwo=!!gameState.chapterOneCompleted;
+  const wasOpen=list.querySelector('details')?.open ?? false;
+  list.innerHTML=`
+    <details class="creation-chapter" ${wasOpen?'open':''}>
+      <summary class="chapter-item"><span>1. Сотворение мира</span><span class="chapter-badge">${completed.length}/7 · Дни</span></summary>
+      <div class="chapter-days">${titles.map((title,i)=> {
+        const day=i+1,done=completed.includes(day),available=done || day===current;
+        return `<button class="chapter-day ${done?'done':''}" ${available?'':'disabled'} onclick="closeModals(); bridgeNavigate('day',{day:${day},replay:${done}})"><span>День ${day} — ${title}</span><small>${done?'Пройден · повторить':available?'Продолжить':'Ещё не открыт'}</small></button>`;
+      }).join('')}</div>
+    </details>
+    <div class="chapter-item ${chapterTwo?'':'locked'}" onclick="${chapterTwo?"closeModals(); bridgeNavigate('chapter2')":"showToast('Заверши День 7 и Мелодию Творения')"}"><span>2. За пределами Эдема</span><span class="chapter-badge">${chapterTwo?'Вступление':'После главы 1'}</span></div>
+    <div class="chapter-item music-item ${completed.includes(1)?'':'locked'}" onclick="onClickMusicChapter()"><span>Музыка Творения</span><span class="chapter-badge">${completed.includes(7)?'Мои мелодии':completed.includes(1)?'Открыто':'После Дня 1'}</span></div>
+    <details><summary class="chapter-item"><span>3. Ковчег Ноя</span><span class="chapter-badge">Скоро</span></summary><p class="chapter-planned">Новая глава о потопе появится позже. В текущей версии готовятся её сцены.</p></details>
+    <details><summary class="chapter-item"><span>4. Путь Моисея</span><span class="chapter-badge">Скоро</span></summary><p class="chapter-planned">Следующая история откроется с новым игровым содержанием.</p></details>`;
+}
+
+function onClickMusicChapter() {
+  const day1Done = (gameState.completedDays || []).includes(1);
+  if (!day1Done) {
+    playBrickThud(95);
+    showToast('🔒 Пройди День 1, чтобы открыть Музыку Творения!');
+    return;
+  }
+  closeModals();
+  const maxMusic = Math.min(7, Math.max(...gameState.completedDays));
+  const curMusicDay = Math.max(1, Math.min(maxMusic, gameState.currentMusicDay || 1));
+  bridgeNavigate('music', { from: 'menu', day: curMusicDay });
+}
+
+function resetEntireGameProgress() {
+  gameState.completedDays = [];
+  gameState.currentPuzzleDay = 1;
+  gameState.completedMusicDays = [];
+  gameState.currentMusicDay = 1;
+  writeLocalGameState();
+  sendBridge({ type: 'GAME_RESET_PROGRESS' });
+  renderChaptersModal();
+  closeModals();
+  gameState.chapterOneCompleted=false;
+  writeLocalGameState();
+  showToast('Прогресс сброшен к Дню 1. Сохранённые мелодии не удалены.');
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'GAME_STATE_SYNC' && msg.state) {
+    gameState = msg.state;
+    syncSettingsUI();
+    renderChaptersModal();
+    if (msg.context && msg.context.openChapters) {
+      document.getElementById('modal-chapters').classList.add('open');
+    }
+  }
+});
+
+// =========================================================
+// 1. КОНФИГ СЦЕНЫ (из scene_config.js)
+// =========================================================
+function makeDefaultGroup() {
+  return { brightness: 1, contrast: 1, saturate: 1, opacity: 1, shadowBlur: 0, shadowOpacity: 0.6, scale: 1, offsetX: 0, offsetY: 0 };
+}
+const DEFAULT_CFG = {
+  earth: {
+    showClouds: true, invertY: false, relief: 1.05, cloudVol: 1.15, rimPower: 1.0,
+    scale: 1.0, spinSpeed: 1.0, cloudDrift: 1.0, posX: 0, posY: 0, startOffsetY: 0, startScale: 0.95,
+    dawnSoftness: 1.25, sweepMix: 0.62, nightAmbient: 0.22, dawnGlowBand: 0.14,
+    brightness: 1.0, contrast: 1.0, saturate: 1.0, shadowBlur: 0, shadowOpacity: 0.65
+  },
+  sun: {
+    raysEnabled: true, raysOpacity: 1.0, raysScale: 1.0, raysSpeed: 1.0, spinSpeed: 7.5,
+    posX: 0, posY: 0, startOffsetX: 0, startOffsetY: 480, startScale: 0.72, endScale: 1.0,
+    brightness: 1.0, glowBlur: 35, glowOpacity: 0.75
+  },
+  sky: { bgBrightness: 1.0, bgContrast: 1.0, darknessOpacity: 1.0, starsOpacity: 1.0, starsSpeed: 1.0, dustOpacity: 1.0, dustSpeed: 1.0 },
+  timing: {
+    globalSpeed: 1.0, appearDur: 1.35, earthLitDelay: 1.85, earthLitDur: 2.55,
+    dawnDelay: 1.9, dawnDur: 2.2, itemsDelayShift: 0.0, itemsDurMult: 1.0,
+    idleAmp: 1.0, idleSpeed: 1.0, bricksDelayShift: 0.0, bricksStagger: 0.18, bricksDur: 0.62, bricksDist: 320
+  },
+  groups: {
+    clouds: makeDefaultGroup(), buttons: makeDefaultGroup(), name: makeDefaultGroup(),
+    topLight: makeDefaultGroup(), leaves: makeDefaultGroup(), moon: makeDefaultGroup(), pigeon: makeDefaultGroup()
+  },
+  layers: {}
+};
+function mergeDeep(target, src) {
+  if (!src || typeof src !== 'object') return target;
+  for (const k of Object.keys(src)) {
+    if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) {
+      if (!target[k] || typeof target[k] !== 'object') target[k] = {};
+      mergeDeep(target[k], src[k]);
+    } else target[k] = src[k];
+  }
+  return target;
+}
+let CFG = JSON.parse(JSON.stringify(DEFAULT_CFG));
+if (window.SCENE_CONFIG) mergeDeep(CFG, window.SCENE_CONFIG);
+
+// =========================================================
+// 2. МАСШТАБ И ЗВУК
+// =========================================================
+const STAGE_W = 1080, STAGE_H = 2400;
+let stageScale = 1;
+function resizeStage() {
+  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  document.getElementById('stage').style.transform = `scale(${stageScale})`;
+}
+window.addEventListener('resize', resizeStage);
+resizeStage();
+
+let audioCtx = null, sfxEnabled = gameState.settings.sfxEnabled !== false;
+function ensureAudio() {
+  if (!sfxEnabled) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playBrickThud(pitch = 120) {
+  try {
+    const ctx = ensureAudio(); if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(pitch, now); osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+    g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.12);
+  } catch (_) {}
+}
+
+// =========================================================
+// 3. WEBGL 3D-ЗЕМЛЯ
+// =========================================================
+const glCanvas = document.getElementById('earth-gl');
+const gl = glCanvas.getContext('webgl', { alpha: true, antialias: true });
+let webglReadyMap = false, webglReadyClouds = false;
+let rotY = -0.45, rotX = 0.18, velY = 0, velX = 0;
+let isDraggingGlobe = false, lastPX = 0, lastPY = 0, hasUserSpun = false;
+
+const VS_SRC = `attribute vec2 aPos; varying vec2 vUv; void main() { vUv = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const FS_SRC = `
+  precision highp float; varying vec2 vUv;
+  uniform sampler2D uMap; uniform sampler2D uClouds;
+  uniform float uHasMap; uniform float uHasClouds; uniform float uShowClouds;
+  uniform float uRotY; uniform float uRotX; uniform float uCloudDrift;
+  uniform float uEarthLit; uniform float uDawnSoftness; uniform float uSweepMix;
+  uniform float uNightAmbient; uniform float uDawnGlowBand;
+  uniform float uRelief; uniform float uCloudVol; uniform float uRimPower; uniform float uRadius;
+  // Волны от коротких тапов: центр в системе координат глобуса, возраст, сила
+  uniform vec3 uRippleDir[3]; uniform float uRippleAge[3]; uniform float uRippleAmp[3];
+  const float PI = 3.14159265359;
+  float mapHeight(vec4 c) {
+    float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    float land = smoothstep(-0.02, 0.18, c.g - c.b * 0.88);
+    return lum * 0.45 + land * 0.75;
+  }
+  vec2 sphereToUV(vec3 dir, float yawOffset) {
+    float lon = atan(dir.x, dir.z) - yawOffset;
+    float lat = asin(clamp(dir.y, -1.0, 1.0));
+    return vec2(fract(lon / (2.0 * PI) + 0.5), 0.5 - lat / PI);
+  }
+  void main() {
+    vec2 p = vUv / uRadius; float d = length(p);
+    if (d > 1.0) {
+      float outDist = d - 1.0;
+      float topMask = smoothstep(-0.15, 0.90, p.y);
+      float topPeak = 0.35 + 0.65 * exp(-p.x * p.x * 2.4);
+      float halo = exp(-outDist * 8.0) * topMask * topPeak * uRimPower * (0.62 + 0.38 * uEarthLit);
+      vec3 haloCol = mix(vec3(0.45, 0.72, 1.0), vec3(1.0, 0.84, 0.48), 0.30 + 0.70 * uEarthLit);
+      gl_FragColor = vec4(haloCol * halo, clamp(halo, 0.0, 1.0));
+      return;
+    }
+    float edgeAlpha = 1.0 - smoothstep(0.992, 1.0, d);
+    vec3 N = vec3(p.x, p.y, sqrt(max(0.0, 1.0 - d * d)));
+    float cx = cos(uRotX), sx = sin(uRotX);
+    vec3 S = vec3(N.x, N.y * cx - N.z * sx, N.y * sx + N.z * cx);
+    vec3 L = normalize(vec3(0.05, 0.78, 0.62));
+
+    // G — направление в «собственной» системе глобуса: волна привязана к текстуре
+    // и едет вместе с ней при вращении, но не задевает слой облаков.
+    float cyG = cos(uRotY), syG = sin(uRotY);
+    vec3 G = vec3(S.x * cyG - S.z * syG, S.y, S.x * syG + S.z * cyG);
+    float wave = 0.0, ring = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float amp = uRippleAmp[i];
+      float band = acos(clamp(dot(G, uRippleDir[i]), -1.0, 1.0)) - uRippleAge[i] * 1.25;
+      float head = exp(-max(0.0, band) * max(0.0, band) * 90.0);
+      float tail = exp(-max(0.0, -band) * 4.5);
+      wave += sin(band * 28.0) * head * tail * amp;
+      ring += exp(-band * band * 110.0) * amp;
+    }
+
+    vec3 earthCol = vec3(0.08, 0.24, 0.42);
+    if (uHasMap > 0.5) {
+      // Лёгкое искажение только карты Земли: облака считаются по своим UV ниже
+      vec2 uv = sphereToUV(S, uRotY) + vec2(wave * 0.0042, wave * 0.0030);
+      vec4 mC = texture2D(uMap, uv);
+      float du = 0.0022, dv = 0.0044;
+      float hC = mapHeight(mC);
+      float hR = mapHeight(texture2D(uMap, vec2(fract(uv.x + du), uv.y)));
+      float hD = mapHeight(texture2D(uMap, vec2(uv.x, clamp(uv.y + dv, 0.0, 1.0))));
+      vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = normalize(cross(up, N)); vec3 B = cross(N, T);
+      float rAmt = uRelief * 2.8;
+      vec3 N_bump = normalize(N + T * (hC - hR) * rAmt + B * (hC - hD) * rAmt);
+      float diff = clamp(dot(N_bump, L), 0.0, 1.0);
+      float sphereCurve = smoothstep(-0.25, 0.9, dot(N, L));
+      earthCol = mC.rgb * (0.28 + 0.78 * diff) * (0.62 + 0.42 * sphereCurve);
+      // Золотистая волна проходит по текстуре, не затрагивая облака
+      earthCol *= 1.0 + wave * 0.14;
+      earthCol += vec3(1.0, 0.78, 0.40) * ring * 0.55 + vec3(0.32, 0.62, 1.0) * ring * 0.10;
+    }
+    float cloudMask = 0.0;
+    if (uHasClouds > 0.5 && uShowClouds > 0.5) {
+      vec2 uvC = sphereToUV(S, uRotY + uCloudDrift); vec4 cl = texture2D(uClouds, uvC);
+      vec2 shUV = vec2(fract(uvC.x - 0.0085 * uCloudVol), clamp(uvC.y - 0.0115 * uCloudVol, 0.0, 1.0));
+      float shAlpha = texture2D(uClouds, shUV).a;
+      earthCol = mix(earthCol, earthCol * 0.24, smoothstep(0.06, 0.85, shAlpha) * 0.80 * min(1.35, uCloudVol));
+      float cdu = 0.0028, cdv = 0.0052;
+      float chC = cl.a * 0.7 + dot(cl.rgb, vec3(0.333)) * 0.3;
+      float chR = texture2D(uClouds, vec2(fract(uvC.x + cdu), uvC.y)).a;
+      float chD = texture2D(uClouds, vec2(uvC.x, clamp(uvC.y + cdv, 0.0, 1.0))).a;
+      vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = normalize(cross(up, N)); vec3 B = cross(N, T);
+      vec3 N_cl = normalize(N + T * (chC - chR) * (2.2 * uCloudVol) + B * (chC - chD) * (2.2 * uCloudVol));
+      float cDiff = clamp(dot(N_cl, L), 0.0, 1.0);
+      vec3 cloudLit = cl.rgb * (0.62 + 0.50 * cDiff) + vec3(0.04, 0.05, 0.09) * (1.0 - cDiff);
+      cloudMask = smoothstep(0.04, 0.92, cl.a);
+      earthCol = mix(earthCol, cloudLit, cloudMask);
+    }
+    float nightLum = dot(earthCol, vec3(0.299, 0.587, 0.114));
+    vec3 nightDark = vec3(0.025, 0.055, 0.125) + vec3(0.045, 0.085, 0.175) * nightLum + vec3(0.02, 0.04, 0.08) * cloudMask;
+    vec3 nightCol = mix(nightDark, earthCol * vec3(0.26, 0.38, 0.62), uNightAmbient);
+    float softBand = max(0.20, uDawnSoftness);
+    float sunHorizon = mix(1.0 + softBand, -1.0 - softBand, uEarthLit);
+    float directionalSweep = smoothstep(sunHorizon - softBand, sunHorizon + softBand, N.y);
+    float litMix = smoothstep(0.0, 1.0, mix(uEarthLit, directionalSweep, uSweepMix));
+    float dawnRimLine = smoothstep(0.0, 0.5, directionalSweep) * (1.0 - smoothstep(0.5, 1.0, directionalSweep));
+    vec3 finalCol = mix(nightCol, earthCol, litMix);
+    finalCol += vec3(1.0, 0.72, 0.34) * dawnRimLine * uDawnGlowBand * uSweepMix;
+    float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.5);
+    float topHemi = smoothstep(-0.18, 0.92, N.y);
+    float topPeak = 0.45 + 0.55 * exp(-p.x * p.x * 2.0);
+    vec3 rimCol = mix(vec3(0.48, 0.74, 1.0), vec3(1.0, 0.85, 0.48), 0.25 + 0.75 * uEarthLit);
+    float rimGlow = fresnel * topHemi * topPeak * uRimPower * mix(0.85, 0.35, litMix);
+    finalCol += rimCol * rimGlow;
+    gl_FragColor = vec4(finalCol * edgeAlpha, edgeAlpha);
+  }
+`;
+
+let glProg = null, texMap = null, texClouds = null, uLocs = {};
+function compileShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+}
+function initWebGL() {
+  if (!gl) return false;
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, compileShader(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(glProg, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(glProg); gl.useProgram(glProg);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(glProg, 'aPos');
+  gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  ['uMap','uClouds','uHasMap','uHasClouds','uShowClouds','uRotY','uRotX','uCloudDrift','uEarthLit','uDawnSoftness','uSweepMix','uNightAmbient','uDawnGlowBand','uRelief','uCloudVol','uRimPower','uRadius','uRippleDir[0]','uRippleAge[0]','uRippleAmp[0]'].forEach(n => {
+    uLocs[n] = gl.getUniformLocation(glProg, n);
+  });
+  texMap = gl.createTexture(); texClouds = gl.createTexture();
+  return true;
+}
+function uploadGLTexture(tex, img) {
+  if (!glReady) return;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+}
+const glReady = initWebGL();
+
+function initTextures() {
+  if (!glReady) return;
+  if (window.EARTH_TEXTURES && window.EARTH_TEXTURES.map) {
+    const m = new Image(); m.onload = () => { uploadGLTexture(texMap, m); webglReadyMap = true; }; m.src = window.EARTH_TEXTURES.map;
+    if (window.EARTH_TEXTURES.clouds) {
+      const c = new Image(); c.onload = () => { uploadGLTexture(texClouds, c); webglReadyClouds = true; }; c.src = window.EARTH_TEXTURES.clouds;
+    }
+    return;
+  }
+  const m = new Image(); m.onload = () => { try { uploadGLTexture(texMap, m); webglReadyMap = true; } catch (_) {} }; m.src = 'map.png';
+  const c = new Image(); c.onload = () => { try { uploadGLTexture(texClouds, c); webglReadyClouds = true; } catch (_) {} }; c.src = 'clouds.png';
+}
+
+// === ВОЛНА ПО ЗЕМЛЕ ОТ КОРОТКОГО ТАПА ===
+const RIPPLE_MAX = 3, RIPPLE_LIFE = 1.4;
+const ripples = Array.from({ length: RIPPLE_MAX }, () => ({ x: 0, y: 1, z: 0, t: -1e6 }));
+let rippleCursor = 0;
+let tapStart = null, tapMoved = false;
+const rippleDirs = new Float32Array(RIPPLE_MAX * 3);
+const rippleAges = new Float32Array(RIPPLE_MAX);
+const rippleAmps = new Float32Array(RIPPLE_MAX);
+
+function spawnGlobeRipple(clientX, clientY) {
+  const rect = glCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  // Переводим экранную точку в те же нормализованные координаты, что и шейдер
+  const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+  const r = 0.834 * CFG.earth.scale;
+  const px = nx / r, py = ny / r;
+  const d2 = px * px + py * py;
+  if (d2 > 0.97) return; // палец мимо шара
+  const nz = Math.sqrt(Math.max(0, 1 - d2));
+  const cx = Math.cos(rotX), sx = Math.sin(rotX);
+  const Sx = px, Sy = py * cx - nz * sx, Sz = py * sx + nz * cx;
+  const cy = Math.cos(rotY), sy = Math.sin(rotY);
+  const gx = Sx * cy - Sz * sy, gy = Sy, gz = Sx * sy + Sz * cy;
+  const len = Math.hypot(gx, gy, gz) || 1;
+  const slot = ripples[rippleCursor % RIPPLE_MAX];
+  slot.x = gx / len; slot.y = gy / len; slot.z = gz / len; slot.t = performance.now();
+  rippleCursor++;
+}
+
+function fillRippleUniforms() {
+  const now = performance.now();
+  for (let i = 0; i < RIPPLE_MAX; i++) {
+    const rp = ripples[i];
+    const age = (now - rp.t) / 1000;
+    const amp = (age >= 0 && age < RIPPLE_LIFE) ? (1 - age / RIPPLE_LIFE) : 0;
+    rippleDirs[i * 3] = rp.x; rippleDirs[i * 3 + 1] = rp.y; rippleDirs[i * 3 + 2] = rp.z;
+    rippleAges[i] = age >= 0 ? age : 100;
+    rippleAmps[i] = amp;
+  }
+  gl.uniform3fv(uLocs['uRippleDir[0]'], rippleDirs);
+  gl.uniform1fv(uLocs['uRippleAge[0]'], rippleAges);
+  gl.uniform1fv(uLocs['uRippleAmp[0]'], rippleAmps);
+}
+
+glCanvas.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  isDraggingGlobe = true; hasUserSpun = true;
+  tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  tapMoved = false;
+  document.getElementById('spin-hint').classList.remove('show');
+  glCanvas.setPointerCapture(e.pointerId);
+  lastPX = e.clientX; lastPY = e.clientY; velY = 0; velX = 0;
+});
+glCanvas.addEventListener('pointermove', (e) => {
+  if (tapStart && (Math.abs(e.clientX - tapStart.x) + Math.abs(e.clientY - tapStart.y) > 12)) {
+    tapMoved = true; // это прокрутка глобуса, волну не запускаем
+  }
+  if (!isDraggingGlobe) return;
+  const dx = (e.clientX - lastPX) / stageScale, dy = (e.clientY - lastPY) / stageScale;
+  lastPX = e.clientX; lastPY = e.clientY;
+  const dRotY = dx * 0.0048;
+  const dRotX = (CFG.earth.invertY ? 1 : -1) * dy * 0.0042;
+  rotY += dRotY; rotX = Math.max(-0.55, Math.min(0.55, rotX + dRotX));
+  velY = dRotY; velX = dRotX;
+});
+glCanvas.addEventListener('pointerup', (e) => {
+  isDraggingGlobe = false;
+  // Только короткий тап без протяжки запускает волну
+  if (tapStart && !tapMoved && e.pointerId === tapStart.id && performance.now() - tapStart.t < 350) {
+    spawnGlobeRipple(e.clientX, e.clientY);
+  }
+  tapStart = null;
+});
+glCanvas.addEventListener('pointercancel', () => { isDraggingGlobe = false; tapStart = null; });
+
+function renderWebGLEarth(sec, earthLit) {
+  if (!glReady) return;
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(glProg);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texMap); gl.uniform1i(uLocs.uMap, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texClouds); gl.uniform1i(uLocs.uClouds, 1);
+  gl.uniform1f(uLocs.uHasMap, webglReadyMap ? 1.0 : 0.0);
+  gl.uniform1f(uLocs.uHasClouds, webglReadyClouds ? 1.0 : 0.0);
+  gl.uniform1f(uLocs.uShowClouds, CFG.earth.showClouds ? 1.0 : 0.0);
+  gl.uniform1f(uLocs.uRotY, rotY);
+  gl.uniform1f(uLocs.uRotX, rotX);
+  gl.uniform1f(uLocs.uCloudDrift, sec * 0.035 * CFG.earth.cloudDrift);
+  gl.uniform1f(uLocs.uEarthLit, earthLit);
+  gl.uniform1f(uLocs.uDawnSoftness, CFG.earth.dawnSoftness);
+  gl.uniform1f(uLocs.uSweepMix, CFG.earth.sweepMix);
+  gl.uniform1f(uLocs.uNightAmbient, CFG.earth.nightAmbient);
+  gl.uniform1f(uLocs.uDawnGlowBand, CFG.earth.dawnGlowBand);
+  gl.uniform1f(uLocs.uRelief, CFG.earth.relief);
+  gl.uniform1f(uLocs.uCloudVol, CFG.earth.cloudVol);
+  gl.uniform1f(uLocs.uRimPower, CFG.earth.rimPower);
+  gl.uniform1f(uLocs.uRadius, 0.834 * CFG.earth.scale);
+  fillRippleUniforms();
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// =========================================================
+// 4. АНИМАЦИЯ ЭЛЕМЕНТОВ СЦЕНЫ
+// =========================================================
+const ANIM_ITEMS = [
+  { id: 'l-cloud17_copy',   group: 'clouds',   sx: 0,    sy: 650,  delay: 2.55, dur: 1.5,  idleX: 8,  idleY: 4, phase: 0.2 },
+  { id: 'l-cloud16',        group: 'clouds',   sx: -620, sy: 380,  delay: 2.65, dur: 1.5,  idleX: 10, idleY: 4, phase: 1.1 },
+  { id: 'l-cloud17',        group: 'clouds',   sx: 580,  sy: 380,  delay: 2.68, dur: 1.5,  idleX: 10, idleY: 5, phase: 2.0 },
+  { id: 'l-cloud15_copy',   group: 'clouds',   sx: -560, sy: 240,  delay: 2.75, dur: 1.4,  idleX: 9,  idleY: 3, phase: 2.7 },
+  { id: 'l-cloud15_copy_2', group: 'clouds',   sx: 460,  sy: 260,  delay: 2.78, dur: 1.4,  idleX: 9,  idleY: 4, phase: 3.4 },
+  { id: 'l-cloud13_copy',   group: 'clouds',   sx: -660, sy: 0,    delay: 2.85, dur: 1.4,  idleX: 12, idleY: 3, phase: 0.7 },
+  { id: 'l-cloud13',        group: 'clouds',   sx: 660,  sy: 0,    delay: 2.88, dur: 1.4,  idleX: 12, idleY: 3, phase: 1.8 },
+  { id: 'l-cloud14',        group: 'clouds',   sx: -520, sy: 140,  delay: 2.95, dur: 1.4,  idleX: 11, idleY: 4, phase: 2.9 },
+  { id: 'l-cloud15',        group: 'clouds',   sx: 520,  sy: 140,  delay: 2.98, dur: 1.4,  idleX: 11, idleY: 4, phase: 4.1 },
+  { id: 'l-cloud10',        group: 'clouds',   sx: -650, sy: -40,  delay: 3.02, dur: 1.35, idleX: 14, idleY: 3, phase: 0.4 },
+  { id: 'l-cloud11',        group: 'clouds',   sx: 650,  sy: -40,  delay: 3.05, dur: 1.35, idleX: 14, idleY: 3, phase: 1.9 },
+  { id: 'l-cloud12',        group: 'clouds',   sx: 0,    sy: -260, delay: 3.08, dur: 1.45, idleX: 6,  idleY: 5, phase: 3.1, s0: 0.85 },
+  { id: 'l-cloud8',         group: 'clouds',   sx: -560, sy: 40,   delay: 3.14, dur: 1.3,  idleX: 13, idleY: 3, phase: 1.3 },
+  { id: 'l-cloud9',         group: 'clouds',   sx: 560,  sy: 40,   delay: 3.16, dur: 1.3,  idleX: 13, idleY: 3, phase: 2.6 },
+  { id: 'l-cloud6',         group: 'clouds',   sx: -420, sy: 40,   delay: 3.22, dur: 1.25, idleX: 10, idleY: 4, phase: 3.9 },
+  { id: 'l-cloud7',         group: 'clouds',   sx: 450,  sy: 40,   delay: 3.24, dur: 1.25, idleX: 10, idleY: 4, phase: 5.0 },
+  { id: 'l-cloud4',         group: 'clouds',   sx: -450, sy: -260, delay: 2.90, dur: 1.4,  idleX: 11, idleY: 3, phase: 0.9 },
+  { id: 'l-cloud',          group: 'clouds',   sx: 450,  sy: -260, delay: 2.92, dur: 1.4,  idleX: 11, idleY: 3, phase: 2.1 },
+  { id: 'l-cloud3',         group: 'clouds',   sx: -360, sy: -100, delay: 3.08, dur: 1.3,  idleX: 9,  idleY: 3, phase: 3.2 },
+  { id: 'l-cloud2',         group: 'clouds',   sx: 360,  sy: -100, delay: 3.10, dur: 1.3,  idleX: 9,  idleY: 3, phase: 4.5 },
+  { id: 'l-cloud5',         group: 'clouds',   sx: 0,    sy: -450, delay: 3.18, dur: 1.35, idleX: 8,  idleY: 4, phase: 1.5 },
+  { id: 'l-top_light_blur', group: 'topLight', sx: 0,    sy: -160, delay: 3.30, dur: 1.2,  idleX: 0,  idleY: 0, s0: 0.65 },
+  { id: 'l-top_light',      group: 'topLight', sx: 0,    sy: -140, delay: 3.42, dur: 1.1,  idleX: 0,  idleY: 0, s0: 0.55 },
+  { id: 'l-name',           group: 'name',     sx: 0,    sy: -65,  delay: 3.55, dur: 1.15, idleX: 0,  idleY: 4, phase: 0.5, s0: 0.84 },
+  { id: 'l-leaf1',          group: 'leaves',   sx: -340, sy: 40,   delay: 3.65, dur: 1.1,  idleX: 3,  idleY: 4, phase: 0.0, rot0: -18, idleRot: 1.8 },
+  { id: 'l-leaf2',          group: 'leaves',   sx: 340,  sy: 40,   delay: 3.70, dur: 1.1,  idleX: 3,  idleY: 4, phase: 1.6, rot0: 18,  idleRot: 1.8 },
+  { id: 'l-moon',           group: 'moon',     sx: -320, sy: -40,  delay: 3.80, dur: 1.1,  idleX: 3,  idleY: 5, phase: 2.2, rot0: -12 },
+  { id: 'l-pigeon',         group: 'pigeon',   sx: 420,  sy: -240, delay: 3.85, dur: 1.25, idleX: 6,  idleY: 9, phase: 0.8, rot0: 14, idleRot: 2.5 }
+];
+
+const BRICK_BUTTONS = [
+  { id: 'btn-exit',     idx: 0, pitch: 110 },
+  { id: 'btn-settings', idx: 1, pitch: 125 },
+  { id: 'btn-book',     idx: 2, pitch: 142 },
+  { id: 'btn-play',     idx: 3, pitch: 165 }
+];
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutSine(t) { return 0.5 - 0.5 * Math.cos(Math.PI * t); }
+function easeOutBackSoft(t) { const c1 = 1.15, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+
+function buildFilterCss(brightness, contrast, saturate, shadowBlur, shadowOpacity) {
+  const parts = [];
+  if (Math.abs(brightness - 1) > 0.005) parts.push(`brightness(${brightness.toFixed(2)})`);
+  if (Math.abs(contrast - 1) > 0.005) parts.push(`contrast(${contrast.toFixed(2)})`);
+  if (Math.abs(saturate - 1) > 0.005) parts.push(`saturate(${saturate.toFixed(2)})`);
+  if (shadowBlur > 0.5 && shadowOpacity > 0.005) {
+    parts.push(`drop-shadow(0px 6px ${Math.round(shadowBlur)}px rgba(0,0,0,${shadowOpacity.toFixed(2)}))`);
+  }
+  return parts.join(' ');
+}
+
+const starsCanvas = document.getElementById('stars-canvas');
+const stCtx = starsCanvas.getContext('2d');
+const bgStars = Array.from({ length: 95 }, () => ({
+  x: Math.random() * 1080, y: Math.random() * 2350,
+  r: 1.2 + Math.random() * 2.4, phase: Math.random() * Math.PI * 2, speed: 1.2 + Math.random() * 2.2
+}));
+
+const sunBackCanvas = document.getElementById('sun-rays-back');
+const sbCtx = sunBackCanvas.getContext('2d');
+const sunFrontCanvas = document.getElementById('sun-rays-front');
+const sfCtx = sunFrontCanvas.getContext('2d');
+const dustCanvas = document.getElementById('dust-canvas');
+const dCtx = dustCanvas.getContext('2d');
+
+const dustMotes = Array.from({ length: 42 }, () => ({
+  x: Math.random() * 1080, y: Math.random() * 1800,
+  r: 2 + Math.random() * 4.5, vy: -0.25 - Math.random() * 0.45,
+  vx: (Math.random() - 0.5) * 0.3, phase: Math.random() * Math.PI * 2
+}));
+
+let introElapsed = 0;
+let lastFrameTime = performance.now();
+let bricksLanded = [false, false, false, false], hintShownOnce = false;
+
+const skyBgEl = document.getElementById('sky-bg');
+const skyDarknessEl = document.getElementById('intro-sky-darkness');
+const earthWrapEl = document.getElementById('earth-wrap');
+const sunWrapEl = document.getElementById('sun-wrap');
+const sunImgEl = document.getElementById('sun-img');
+
+function replayIntro() {
+  introElapsed = 0;
+  bricksLanded = [false, false, false, false];
+  hintShownOnce = false;
+  document.getElementById('spin-hint').classList.remove('show');
+  BRICK_BUTTONS.forEach(b => document.getElementById(b.id).classList.remove('ready'));
+}
+
+function mainLoop(now) {
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  introElapsed += dt * CFG.timing.globalSpeed;
+  const elapsed = introElapsed;
+  const sec = now * 0.001;
+
+  if (!isDraggingGlobe) {
+    rotY += velY + 0.14 * CFG.earth.spinSpeed * dt;
+    rotX = Math.max(-0.55, Math.min(0.55, rotX + velX));
+    velY *= 0.94; velX *= 0.94;
+  }
+
+  const appearT = easeOutCubic(Math.max(0, Math.min(1, elapsed / Math.max(0.05, CFG.timing.appearDur))));
+  const dawnT = Math.max(0, Math.min(1, (elapsed - CFG.timing.dawnDelay) / Math.max(0.05, CFG.timing.dawnDur)));
+  const dawnEase = easeOutCubic(dawnT);
+  const litRaw = Math.max(0, Math.min(1, (elapsed - CFG.timing.earthLitDelay) / Math.max(0.05, CFG.timing.earthLitDur)));
+  const earthLit = easeInOutSine(litRaw);
+
+  const skyOv = CFG.layers['sky-bg'] || null;
+  const skyVis = (skyOv && skyOv.visible === false) ? 0 : (skyOv ? skyOv.opacity : 1);
+  const skyB = CFG.sky.bgBrightness * (skyOv ? skyOv.brightness : 1);
+  const skyC = CFG.sky.bgContrast;
+  skyBgEl.style.opacity = (appearT * (0.68 + 0.32 * dawnEase) * skyVis).toFixed(3);
+  skyBgEl.style.filter = (Math.abs(skyB - 1) > 0.005 || Math.abs(skyC - 1) > 0.005) ? `brightness(${skyB.toFixed(2)}) contrast(${skyC.toFixed(2)})` : '';
+  if (skyOv && (skyOv.x || skyOv.y || skyOv.scale !== 1)) {
+    skyBgEl.style.transform = `translate3d(${skyOv.x||0}px, ${skyOv.y||0}px, 0) scale(${skyOv.scale||1})`;
+  }
+
+  skyDarknessEl.style.opacity = Math.min(1, ((1.0 - dawnEase) * (0.45 + 0.55 * (1 - appearT))) * CFG.sky.darknessOpacity).toFixed(3);
+
+  const eX = CFG.earth.posX;
+  const eY = CFG.earth.posY + (1 - appearT) * CFG.earth.startOffsetY;
+  const eScale = CFG.earth.startScale + (1 - CFG.earth.startScale) * appearT;
+  earthWrapEl.style.opacity = appearT.toFixed(3);
+  earthWrapEl.style.transform = `translate3d(${eX.toFixed(1)}px, ${eY.toFixed(1)}px, 0) scale(${eScale.toFixed(4)})`;
+  glCanvas.style.filter = buildFilterCss(CFG.earth.brightness, CFG.earth.contrast, CFG.earth.saturate, CFG.earth.shadowBlur, CFG.earth.shadowOpacity);
+
+  renderWebGLEarth(sec, earthLit);
+
+  stCtx.clearRect(0, 0, 1080, 2400);
+  const starVis = appearT * (1.0 - dawnEase * 0.45) * CFG.sky.starsOpacity;
+  if (starVis > 0.01) {
+    bgStars.forEach(s => {
+      const tw = 0.35 + 0.65 * Math.sin(sec * s.speed * CFG.sky.starsSpeed + s.phase);
+      stCtx.fillStyle = `rgba(240, 245, 255, ${Math.min(1, tw * starVis * 0.85).toFixed(3)})`;
+      stCtx.beginPath(); stCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); stCtx.fill();
+    });
+  }
+
+  const sunOv = CFG.layers['sun-wrap'] || null;
+  const sunVis = (sunOv && sunOv.visible === false) ? 0 : (sunOv ? sunOv.opacity : 1);
+  const sunOffsetX = CFG.sun.posX + (1 - dawnEase) * CFG.sun.startOffsetX + (sunOv ? sunOv.x : 0);
+  const sunOffsetY = CFG.sun.posY + (1 - dawnEase) * CFG.sun.startOffsetY + (sunOv ? sunOv.y : 0);
+  const sunScale = (CFG.sun.startScale + (CFG.sun.endScale - CFG.sun.startScale) * dawnEase) * (sunOv ? sunOv.scale : 1);
+  const sunStart = Math.max(0, CFG.timing.dawnDelay - 0.05);
+  const sunAlpha = Math.max(0, Math.min(1, (elapsed - sunStart) / 0.85)) * sunVis;
+
+  sunWrapEl.style.transform = `translate3d(${sunOffsetX.toFixed(1)}px, ${sunOffsetY.toFixed(1)}px, 0) scale(${sunScale.toFixed(3)})`;
+  sunWrapEl.style.opacity = sunAlpha.toFixed(3);
+  sunImgEl.style.transform = `rotate(${(sec * CFG.sun.spinSpeed + (sunOv ? sunOv.rot : 0)).toFixed(2)}deg)`;
+
+  const sunB = CFG.sun.brightness * (sunOv ? sunOv.brightness : 1);
+  const sunFilters = [];
+  if (Math.abs(sunB - 1) > 0.005) sunFilters.push(`brightness(${sunB.toFixed(2)})`);
+  sunFilters.push(`drop-shadow(0 0 ${CFG.sun.glowBlur}px rgba(255, 205, 95, ${CFG.sun.glowOpacity}))`);
+  sunImgEl.style.filter = sunFilters.join(' ');
+
+  const sunLiveX = 540.5 + sunOffsetX, sunLiveY = 938 + sunOffsetY;
+  sbCtx.clearRect(0, 0, 1080, 2400);
+  sfCtx.clearRect(0, 0, 1080, 2400);
+
+  if (CFG.sun.raysEnabled && sunAlpha > 0.02 && CFG.sun.raysOpacity > 0.01) {
+    const rayIntensity = sunAlpha * (0.88 + 0.12 * Math.sin(sec * 1.7)) * CFG.sun.raysOpacity;
+    const rScale = sunScale * CFG.sun.raysScale;
+
+    sbCtx.save();
+    sbCtx.translate(sunLiveX, sunLiveY);
+    sbCtx.rotate(sec * 0.09 * CFG.sun.raysSpeed);
+    for (let i = 0; i < 14; i++) {
+      sbCtx.rotate((Math.PI * 2) / 14);
+      const len = 640 * rScale;
+      const g = sbCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, `rgba(255, 232, 160, ${Math.min(1, 0.32 * rayIntensity)})`);
+      g.addColorStop(0.5, `rgba(255, 195, 95, ${Math.min(1, 0.12 * rayIntensity)})`);
+      g.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      sbCtx.fillStyle = g;
+      sbCtx.beginPath(); sbCtx.moveTo(0, -14); sbCtx.lineTo(len, -76); sbCtx.lineTo(len, 76); sbCtx.lineTo(0, 14); sbCtx.closePath(); sbCtx.fill();
+    }
+    sbCtx.rotate(-sec * 0.16 * CFG.sun.raysSpeed);
+    for (let i = 0; i < 9; i++) {
+      sbCtx.rotate((Math.PI * 2) / 9);
+      const len = 520 * rScale;
+      const g = sbCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, `rgba(255, 245, 205, ${Math.min(1, 0.22 * rayIntensity)})`);
+      g.addColorStop(1, 'rgba(255, 220, 140, 0)');
+      sbCtx.fillStyle = g;
+      sbCtx.beginPath(); sbCtx.moveTo(0, -6); sbCtx.lineTo(len, -30); sbCtx.lineTo(len, 30); sbCtx.lineTo(0, 6); sbCtx.closePath(); sbCtx.fill();
+    }
+    sbCtx.restore();
+
+    const backHalo = sbCtx.createRadialGradient(sunLiveX, sunLiveY, 20, sunLiveX, sunLiveY, 460 * rScale);
+    backHalo.addColorStop(0, `rgba(255, 235, 170, ${Math.min(1, 0.28 * rayIntensity)})`);
+    backHalo.addColorStop(0.5, `rgba(255, 190, 95, ${Math.min(1, 0.10 * rayIntensity)})`);
+    backHalo.addColorStop(1, 'rgba(255, 180, 80, 0)');
+    sbCtx.fillStyle = backHalo;
+    sbCtx.beginPath(); sbCtx.arc(sunLiveX, sunLiveY, 460 * rScale, 0, Math.PI * 2); sbCtx.fill();
+
+    const frontBloomAlpha = Math.max(0, Math.min(1, (dawnEase - 0.45) / 0.55));
+    if (frontBloomAlpha > 0.01) {
+      const halo = sfCtx.createRadialGradient(sunLiveX, sunLiveY, 20, sunLiveX, sunLiveY, 460 * rScale);
+      halo.addColorStop(0, `rgba(255, 235, 170, ${Math.min(1, 0.16 * rayIntensity * frontBloomAlpha)})`);
+      halo.addColorStop(0.5, `rgba(255, 190, 95, ${Math.min(1, 0.05 * rayIntensity * frontBloomAlpha)})`);
+      halo.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      sfCtx.fillStyle = halo;
+      sfCtx.beginPath(); sfCtx.arc(sunLiveX, sunLiveY, 460 * rScale, 0, Math.PI * 2); sfCtx.fill();
+
+      sfCtx.save();
+      sfCtx.globalCompositeOperation = 'destination-out';
+      sfCtx.fillStyle = '#000';
+      sfCtx.beginPath();
+      sfCtx.arc(525 + eX, 1311 + eY, 392 * CFG.earth.scale * eScale, 0, Math.PI * 2);
+      sfCtx.fill();
+      sfCtx.restore();
+    }
+  }
+
+  ANIM_ITEMS.forEach(item => {
+    const el = document.getElementById(item.id); if (!el) return;
+    const grp = CFG.groups[item.group] || makeDefaultGroup();
+    const ov = CFG.layers[item.id] || null;
+    if (ov && ov.visible === false) { el.style.opacity = '0'; return; }
+
+    const delay = (ov && ov.delay !== undefined ? ov.delay : item.delay) + CFG.timing.itemsDelayShift;
+    const dur = Math.max(0.05, (ov && ov.dur !== undefined ? ov.dur : item.dur) * CFG.timing.itemsDurMult);
+    const rawT = Math.max(0, Math.min(1, (elapsed - delay) / dur));
+    const ease = easeOutCubic(rawT), inv = 1 - ease;
+    const idleFade = Math.max(0, Math.min(1, (elapsed - (delay + dur * 0.6)) / 1.0));
+
+    const idleSec = sec * CFG.timing.idleSpeed;
+    const ix = (item.idleX || 0) * CFG.timing.idleAmp * Math.sin(idleSec * 0.75 + (item.phase || 0)) * idleFade;
+    const iy = (item.idleY || 0) * CFG.timing.idleAmp * Math.cos(idleSec * 0.92 + (item.phase || 0) * 1.3) * idleFade;
+    const iRot = (item.idleRot || 0) * CFG.timing.idleAmp * Math.sin(idleSec * 1.1 + (item.phase || 0)) * idleFade;
+
+    const baseScale = item.s0 ? item.s0 + (1 - item.s0) * ease : 1;
+    const finalScale = baseScale * grp.scale * (ov ? ov.scale : 1);
+    const finalX = item.sx * inv + ix + grp.offsetX + (ov ? ov.x : 0);
+    const finalY = item.sy * inv + iy + grp.offsetY + (ov ? ov.y : 0);
+    const finalRot = (item.rot0 || 0) * inv + iRot + (ov ? ov.rot : 0);
+
+    el.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) scale(${finalScale.toFixed(3)}) rotate(${finalRot.toFixed(2)}deg)`;
+
+    let op = Math.min(1, rawT * 1.55);
+    if (item.id === 'l-top_light' && elapsed > delay + 0.18) op = Math.min(op, 0.86 + 0.14 * Math.sin(sec * 2.1));
+    op *= grp.opacity * (ov ? ov.opacity : 1);
+    el.style.opacity = op.toFixed(3);
+
+    const b = grp.brightness * (ov ? ov.brightness : 1);
+    const shB = Math.max(grp.shadowBlur, ov ? ov.shadowBlur : 0);
+    const shO = (ov && ov.shadowBlur > 0) ? ov.shadowOpacity : grp.shadowOpacity;
+    el.style.filter = buildFilterCss(b, grp.contrast, grp.saturate, shB, shO);
+  });
+
+  const btnGrp = CFG.groups.buttons;
+  BRICK_BUTTONS.forEach((b) => {
+    const el = document.getElementById(b.id);
+    const imgEl = el.querySelector('img');
+    const ov = CFG.layers[b.id] || null;
+    if (ov && ov.visible === false) { el.style.opacity = '0'; el.classList.remove('ready'); return; }
+
+    const baseDelay = 4.15 + b.idx * CFG.timing.bricksStagger + CFG.timing.bricksDelayShift;
+    const delay = (ov && ov.delay !== undefined ? ov.delay : baseDelay);
+    const dur = Math.max(0.05, (ov && ov.dur !== undefined ? ov.dur : CFG.timing.bricksDur));
+    const rawT = Math.max(0, Math.min(1, (elapsed - delay) / dur));
+
+    if (rawT <= 0) {
+      el.style.opacity = '0';
+      el.style.transform = `translate3d(0, ${CFG.timing.bricksDist + 60}px, 0) scale(0.92)`;
+      el.classList.remove('ready');
+      return;
+    }
+
+    const ease = easeOutBackSoft(rawT);
+    const yAnim = (1 - ease) * CFG.timing.bricksDist;
+    const scaleAnim = 0.94 + 0.06 * Math.min(1, rawT * 1.3);
+    const finalX = btnGrp.offsetX + (ov ? ov.x : 0);
+    const finalY = yAnim + btnGrp.offsetY + (ov ? ov.y : 0);
+    const finalScale = scaleAnim * btnGrp.scale * (ov ? ov.scale : 1);
+    const finalRot = ov ? ov.rot : 0;
+
+    el.style.opacity = (Math.min(1, rawT * 2.2) * btnGrp.opacity * (ov ? ov.opacity : 1)).toFixed(3);
+    el.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) scale(${finalScale.toFixed(3)}) rotate(${finalRot}deg)`;
+
+    const fb = btnGrp.brightness * (ov ? ov.brightness : 1);
+    const fshB = Math.max(btnGrp.shadowBlur, ov ? ov.shadowBlur : 0);
+    const fshO = (ov && ov.shadowBlur > 0) ? ov.shadowOpacity : btnGrp.shadowOpacity;
+    imgEl.style.filter = buildFilterCss(fb, btnGrp.contrast, btnGrp.saturate, fshB, fshO);
+
+    if (rawT >= 0.98) {
+      if (!bricksLanded[b.idx]) { bricksLanded[b.idx] = true; playBrickThud(b.pitch); }
+      el.classList.add('ready');
+    } else el.classList.remove('ready');
+  });
+
+  if (!hintShownOnce && !hasUserSpun && elapsed > 5.4) {
+    hintShownOnce = true;
+    document.getElementById('spin-hint').classList.add('show');
+    setTimeout(() => document.getElementById('spin-hint').classList.remove('show'), 3600);
+  }
+
+  dCtx.clearRect(0, 0, 1080, 2400);
+  const dustFade = Math.max(0, Math.min(1, (elapsed - 2.3) / 1.5)) * CFG.sky.dustOpacity;
+  if (dustFade > 0.01) {
+    dustMotes.forEach(m => {
+      m.x += (m.vx + Math.sin(sec + m.phase) * 0.25) * CFG.sky.dustSpeed;
+      m.y += m.vy * CFG.sky.dustSpeed;
+      if (m.y < -20) { m.y = 1750; m.x = Math.random() * 1080; }
+      const a = (0.2 + 0.45 * Math.sin(sec * 1.8 + m.phase)) * dustFade;
+      const g = dCtx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.6);
+      g.addColorStop(0, `rgba(255, 236, 175, ${Math.min(1, Math.max(0, a))})`);
+      g.addColorStop(1, 'rgba(255, 195, 90, 0)');
+      dCtx.fillStyle = g; dCtx.beginPath(); dCtx.arc(m.x, m.y, m.r * 2.6, 0, Math.PI * 2); dCtx.fill();
+    });
+  }
+
+  requestAnimationFrame(mainLoop);
+}
+
+// =========================================================
+// 5. КНОПКИ И НАСТРОЙКИ МЕНЮ
+// =========================================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+document.getElementById('btn-play').addEventListener('click', () => {
+  playBrickThud(170);
+  bridgeNavigate('playCurrent');
+});
+document.getElementById('btn-book').addEventListener('click', () => {
+  playBrickThud(145);
+  renderChaptersModal();
+  document.getElementById('modal-chapters').classList.add('open');
+});
+document.getElementById('btn-settings').addEventListener('click', () => {
+  playBrickThud(125);
+  syncSettingsUI();
+  document.getElementById('modal-settings').classList.add('open');
+});
+document.getElementById('btn-exit').addEventListener('click', () => {
+  playBrickThud(100);
+  replayIntro();
+});
+
+function updateSetting(patch) {
+  gameState.settings = { ...gameState.settings, ...patch };
+  writeLocalGameState();
+  sendBridge({ type: 'GAME_UPDATE_SETTINGS', patch });
+}
+
+document.getElementById('set-sfx').addEventListener('change', e => { sfxEnabled = e.target.checked; updateSetting({ sfxEnabled: e.target.checked }); });
+document.getElementById('set-vibro').addEventListener('change', e => updateSetting({ vibrationEnabled: e.target.checked }));
+document.getElementById('set-tut').addEventListener('change', e => updateSetting({ tutorialEnabled: e.target.checked }));
+document.getElementById('set-music-bonus').addEventListener('change', e => updateSetting({ autoBonusMelody: e.target.checked }));
+document.getElementById('set-music-volume').addEventListener('input', onMusicVolumeInput);
+document.getElementById('set-music-volume').addEventListener('change', onMusicVolumeInput);
+
+syncSettingsUI();
+renderChaptersModal();
+initTextures();
+if (isEmbedded) window.parent.postMessage({ type: 'SCENE_READY', scene: 'earth' }, '*');
+else if (new URLSearchParams(location.search).get('chapters')==='1') document.getElementById('modal-chapters').classList.add('open');
+requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
