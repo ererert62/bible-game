@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — День 1 (Обучение)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="../../bg_music.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040811;
+      overflow: hidden;
+      font-family: 'Lora', Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: #050a14;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
+      flex-shrink: 0;
+    }
+    #camera-world {
+      position: absolute; inset: 0;
+      width: 1080px; height: 2400px;
+      transform-origin: 538px 240px;
+      will-change: transform;
+      pointer-events: none;
+    }
+    .bg-layer { position: absolute; left: 0; top: 0; width: 1080px; height: 2400px; pointer-events: none; }
+    #bg-dark { z-index: 0; }
+    #bg-lit {
+      z-index: 1; opacity: 0; --light-r: 0px;
+      -webkit-mask-image: radial-gradient(circle at 538px 420px, #000 calc(var(--light-r) * 0.45), rgba(0,0,0,0.85) calc(var(--light-r) * 0.72), transparent var(--light-r));
+      mask-image: radial-gradient(circle at 538px 420px, #000 calc(var(--light-r) * 0.45), rgba(0,0,0,0.85) calc(var(--light-r) * 0.72), transparent var(--light-r));
+    }
+    #light-rays-canvas { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen; }
+    #star-flare {
+      position: absolute; left: 462px; top: 348px; width: 152px; height: 144px;
+      z-index: 2; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+      transform: scale(0.2); will-change: transform, opacity;
+      filter: drop-shadow(0 0 32px rgba(255, 225, 120, 0.95));
+    }
+    #dust-canvas { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+    .ui-element { position: absolute; transition: opacity 0.65s ease, transform 0.65s ease; }
+    #stage.ui-hidden .ui-element { opacity: 0 !important; pointer-events: none !important; transform: translateY(35px); }
+
+    .icon-btn { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.65s ease; }
+    .icon-btn:hover { filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 210, 120, 0.45)); }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn img { width: 100%; height: 100%; display: block; }
+
+    /* Кнопка Музыки (music.png) с замком до победы — как в 2day.html */
+    #btn-music {
+      left: 773px;
+      top: 23px;
+      width: 176px;
+      height: 177px;
+      z-index: 16;
+    }
+    #btn-music.locked { cursor: not-allowed; }
+    #btn-music.locked img {
+      filter: grayscale(0.65) brightness(0.68);
+      opacity: 0.72;
+    }
+    #btn-music.locked:hover { filter: none; }
+    #btn-music.locked:active { transform: scale(0.97); }
+    .music-lock-badge {
+      position: absolute;
+      right: 16px;
+      bottom: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #142138;
+      border: 3px solid #d4a65a;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+    #btn-music.locked .music-lock-badge { display: flex; }
+
+    /* Заголовок уровня — тот же размер и положение, что у Дня 2 */
+    #title-wrap {
+      left: 271px;
+      top: 37px;
+      width: 502px;
+      height: 121px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #title-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #title-text {
+      position: relative; z-index: 1; color: #f4ead5;
+      font-size: 30px; font-weight: 700; letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      margin-top: -4px;
+    }
+
+    /* Свиток Ключей */
+    #key-box {
+      left: 10px; top: 911px; width: 1061px; height: 478px; z-index: 11;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 46px 142px 76px 132px; pointer-events: none;
+    }
+    #key-box img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #key-content { position: relative; z-index: 1; text-align: center; color: #201a16; }
+    #key-label { font-size: 36px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase; color: #6b3b1e; margin-bottom: 14px; }
+    #key-verse { font-size: 48px; line-height: 1.32; font-weight: 700; color: #182233; }
+
+    #desk-bg { left: 25px; top: 1361px; width: 1031px; height: 425px; z-index: 2; pointer-events: none; }
+    #stone-tray { left: 25px; top: 1804px; width: 1031px; height: 244px; z-index: 6; pointer-events: none; }
+
+    .glif-btn { position: absolute; cursor: pointer; z-index: 13; transition: transform 0.15s ease, filter 0.2s ease, opacity 0.65s ease; }
+    .glif-btn:hover { transform: scale(1.07); filter: drop-shadow(0 0 12px rgba(255, 220, 140, 0.65)); }
+    .glif-btn img { width: 100%; height: 100%; display: block; }
+
+    .slot {
+      position: absolute; width: 189px; height: 190px; border-radius: 22px;
+      transition: box-shadow 0.22s ease, transform 0.22s ease, opacity 0.65s ease;
+    }
+    .slot img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .slot.drag-over { box-shadow: 0 0 0 6px rgba(255, 212, 115, 0.9), 0 0 36px rgba(255, 196, 80, 0.85); transform: scale(1.04); }
+    .slot.tut-target { animation: slotPulse 1.3s ease-in-out infinite; }
+    @keyframes slotPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 214, 120, 0.35), 0 0 16px rgba(255, 195, 90, 0.25); }
+      50%      { box-shadow: 0 0 0 7px rgba(255, 224, 145, 0.95), 0 0 36px rgba(255, 200, 90, 0.75); }
+    }
+
+    .stone {
+      position: absolute; cursor: grab; z-index: 15; touch-action: none; border-radius: 22px;
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.22s ease, filter 0.28s ease, box-shadow 0.28s ease, opacity 0.65s ease;
+      will-change: left, top, transform;
+    }
+    .stone img { width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 20px; }
+    .stone.dragging {
+      cursor: grabbing; z-index: 60 !important; transition: none !important;
+      transform: scale(1.13); filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.78));
+    }
+    .stone.tut-focus { animation: stonePulse 1.3s ease-in-out infinite; }
+    @keyframes stonePulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 215, 130, 0.45)); transform: scale(1); }
+      50%      { filter: drop-shadow(0 0 24px rgba(255, 220, 130, 0.95)); transform: scale(1.05); }
+    }
+    .stone.state-blue {
+      box-shadow: 0 0 0 6px #58b8ff, 0 0 36px 10px rgba(68, 172, 255, 0.85);
+      animation: bluePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes bluePulse {
+      0%, 100% { box-shadow: 0 0 0 5px #58b8ff, 0 0 26px 6px rgba(68, 172, 255, 0.75); }
+      50%      { box-shadow: 0 0 0 8px #9ad6ff, 0 0 44px 14px rgba(88, 188, 255, 1); }
+    }
+    .stone.state-gold {
+      cursor: default;
+      box-shadow: 0 0 0 6px #ffd466, 0 0 40px 12px rgba(255, 198, 70, 0.95);
+      animation: goldLock 0.55s ease forwards;
+    }
+    @keyframes goldLock { 0% { transform: scale(1.1); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+    #btn-check {
+      left: 289px; top: 2124px; width: 522px; height: 150px; z-index: 14;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0.62; filter: grayscale(0.25);
+      transition: all 0.25s ease, opacity 0.65s ease, transform 0.65s ease;
+    }
+    #btn-check.ready { opacity: 1; filter: none; }
+    #btn-check.tut-pulse { animation: checkPulse 1.25s ease-in-out infinite; }
+    @keyframes checkPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 200, 95, 0.5)); }
+      50%      { transform: scale(1.045); filter: drop-shadow(0 0 32px rgba(255, 215, 110, 1)); }
+    }
+    #btn-check:active { transform: scale(0.95) !important; }
+    #btn-check img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(8px 14px 18px rgba(0, 0, 0, 0.72)); }
+    #btn-check-label { position: relative; z-index: 1; color: #f6e9cc; font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); pointer-events: none; }
+
+    /* Лампа скрыта в Дне 1 (обучение без лампы) */
+    #btn-lamp { display: none !important; }
+
+    #tutorial-banner {
+      position: absolute; left: 60px; right: 60px; top: 748px; z-index: 50;
+      background: rgba(15, 26, 46, 0.94); border: 3px solid #e6b868; border-radius: 28px;
+      padding: 24px 36px; color: #faf2e4;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(230, 184, 104, 0.25);
+      display: flex; align-items: center; gap: 22px; pointer-events: none;
+      opacity: 0; transform: translateY(16px); transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #tutorial-banner.show { opacity: 1; transform: translateY(0); }
+    #tut-icon { font-size: 46px; flex-shrink: 0; }
+    #tut-text { font-size: 31px; line-height: 1.35; font-weight: 600; }
+    #tut-text b { color: #ffd466; }
+    #tut-text .blue-word { color: #6bc4ff; font-weight: 700; }
+
+    #tut-hand {
+      position: absolute; z-index: 70; font-size: 74px; pointer-events: none; opacity: 0;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85)); transition: opacity 0.3s ease;
+    }
+    #tut-hand.active { opacity: 1; animation: handMove 2.1s ease-in-out infinite; }
+    @keyframes handMove {
+      0%   { left: 720px; top: 1920px; transform: scale(1); opacity: 0; }
+      15%  { left: 720px; top: 1920px; transform: scale(0.92); opacity: 1; }
+      65%  { left: 325px; top: 1650px; transform: scale(0.92); opacity: 1; }
+      85%  { left: 325px; top: 1650px; transform: scale(1.05); opacity: 0; }
+      100% { left: 720px; top: 1920px; transform: scale(1); opacity: 0; }
+    }
+
+    #toast {
+      position: absolute; left: 50%; top: 1300px; transform: translateX(-50%) translateY(12px); z-index: 90;
+      background: rgba(14, 24, 42, 0.94); color: #f8efdf; border: 2px solid #e0a97b;
+      padding: 16px 38px; border-radius: 36px; font-size: 32px; font-weight: 700; opacity: 0;
+      pointer-events: none; transition: all 0.22s ease; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75); white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #victory-card {
+      position: absolute; left: 65px; right: 65px; bottom: 95px; z-index: 80;
+      background: rgba(13, 22, 39, 0.92); border: 4px solid #e5b762; border-radius: 38px;
+      padding: 46px 44px; text-align: center; color: #f7efe2;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 204, 92, 0.25);
+      opacity: 0; pointer-events: none; transform: translateY(60px) scale(0.95);
+      transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #victory-card.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .v-badge { display: inline-block; font-size: 28px; letter-spacing: 3px; color: #ffd670; font-weight: 700; margin-bottom: 18px; }
+    .v-verse { font-size: 40px; line-height: 1.42; font-style: italic; color: #fff8eb; margin: 0 0 14px; }
+    .v-ref { font-size: 30px; color: #d9a76a; font-weight: 700; margin-bottom: 34px; }
+    .v-btns { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+    .v-btn {
+      background: linear-gradient(180deg, #df995b, #b66838); color: #fff; border: 3px solid #f7ebd7;
+      border-radius: 50px; padding: 22px 46px; font-size: 34px; font-weight: 700; font-family: inherit;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .v-btn.music-go {
+      background: linear-gradient(180deg, #5d3d91, #35205c);
+      border-color: #ffe39b;
+      box-shadow: 0 10px 30px rgba(130, 88, 210, 0.45);
+    }
+    .v-btn.secondary { background: rgba(28, 46, 76, 0.9); border-color: rgba(230, 184, 104, 0.65); font-size: 30px; padding: 20px 34px; }
+    .v-btn:active { transform: scale(0.96); }
+
+    #btn-return-victory {
+      position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 85;
+      background: rgba(16, 27, 46, 0.88); color: #f7ebd7; border: 2px solid #e5b762;
+      border-radius: 40px; padding: 18px 44px; font-size: 32px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: none;
+    }
+    #btn-return-victory.show { display: block; }
+
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 200;
+      background: rgba(5, 10, 20, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 55px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 920px; background: #132138; border: 4px solid #d4a65a; border-radius: 36px;
+      padding: 50px; color: #f5ede0; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9); text-align: center;
+    }
+    .modal-card h2 { font-size: 48px; margin: 0 0 30px; color: #f3c878; }
+    .book-grid { display: flex; flex-direction: column; gap: 18px; text-align: left; margin-bottom: 34px; }
+    .book-row {
+      display: flex; align-items: center; gap: 24px;
+      background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(224, 169, 123, 0.3);
+      border-radius: 22px; padding: 18px 24px;
+    }
+    .book-row img { width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; background: rgba(243, 236, 225, 0.12); border-radius: 16px; padding: 8px; }
+    .book-row h3 { margin: 0 0 6px; font-size: 32px; color: #ffd670; }
+    .book-row p  { margin: 0; font-size: 27px; color: #dce4f2; line-height: 1.3; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-size: 34px; text-align: left; gap: 20px;
+    }
+    .setting-row input[type="checkbox"] { width: 52px; height: 52px; accent-color: #d4a65a; cursor: pointer; flex-shrink: 0; }
+    .setting-vol { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .setting-vol input[type="range"] { width: 260px; accent-color: #d4a65a; cursor: pointer; touch-action: auto; }
+    .setting-vol-val { min-width: 68px; text-align: right; color: #f3c878; font-weight: 700; }
+    .settings-nav-row { display: flex; gap: 20px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+
+    <div id="camera-world">
+      <img id="bg-dark" src="1.jpg" class="bg-layer" alt="">
+      <img id="bg-lit"  src="1a.jpg" class="bg-layer" alt="">
+      <canvas id="light-rays-canvas" width="1080" height="2400"></canvas>
+      <img id="star-flare" src="star.png" alt="">
+      <canvas id="dust-canvas" width="1080" height="2400"></canvas>
+    </div>
+
+    <!-- Верхняя панель -->
+    <div id="btn-back" class="ui-element icon-btn" style="left:0; top:22px; width:162px; height:178px; z-index:18;" title="В главное меню">
+      <img src="back.png" alt="Назад">
+    </div>
+    <div id="btn-book" class="ui-element icon-btn" style="left:132px; top:22px; width:176px; height:177px; z-index:17;" title="Книга символов">
+      <img src="book.png" alt="Книга">
+    </div>
+    <div id="title-wrap" class="ui-element">
+      <img src="day__1_name.png" alt="">
+      <div id="title-text">ДЕНЬ 1 • 1/7</div>
+    </div>
+    <div id="btn-music" class="ui-element icon-btn locked" title="Музыка Творения">
+      <img src="music.png" alt="Музыка">
+      <div class="music-lock-badge">🔒</div>
+    </div>
+    <div id="btn-settings" class="ui-element icon-btn" style="left:914px; top:23px; width:159px; height:174px; z-index:15;" title="Настройки">
+      <img src="settings.png" alt="Настройки">
+    </div>
+
+    <!-- Свиток с ключом -->
+    <div id="key-box" class="ui-element">
+      <img src="key.png" alt="">
+      <div id="key-content">
+        <div id="key-label">Ключ</div>
+        <div id="key-verse">Безвидной бездны тьму живое Слово&nbsp;Бога светом озарило.</div>
+      </div>
+    </div>
+
+    <img id="desk-bg" src="desc.png" class="ui-element" alt="">
+    <img id="stone-tray" src="stone_back_desc.png" class="ui-element" alt="">
+
+    <div id="glif1" class="ui-element glif-btn" style="left:269px; top:1420px; width:137px; height:130px;" data-title="Бездна — первозданная пучина до света">
+      <img src="glif1.png" alt="Бездна">
+    </div>
+    <div id="glif2" class="ui-element glif-btn" style="left:668px; top:1418px; width:140px; height:135px;" data-title="Слово Бога — глас Творца">
+      <img src="glif2.png" alt="Слово Бога">
+    </div>
+
+    <div id="slot2" class="ui-element slot" style="left:246px; top:1565px; z-index:4;" data-accept="stone3"><img src="slot2.png" alt=""></div>
+    <div id="slot4" class="ui-element slot" style="left:643px; top:1565px; z-index:5;" data-accept="stone4"><img src="slot4.png" alt=""></div>
+
+    <div id="stone3" class="ui-element stone" style="left:659px; top:1842px; width:167px; height:165px;" data-name="Тьма"><img src="stone3.png" alt="Тьма"></div>
+    <div id="stone4" class="ui-element stone" style="left:260px; top:1843px; width:167px; height:164px;" data-name="Луч света"><img src="stone4.png" alt="Луч света"></div>
+
+    <div id="btn-reload" class="ui-element icon-btn" style="left:37px; top:2113px; width:203px; height:205px; z-index:16;" title="Сбросить камни">
+      <img src="reload.png" alt="Сброс">
+    </div>
+    <div id="btn-check" class="ui-element" title="Проверить">
+      <img src="chek.png" alt="">
+      <div id="btn-check-label">✦ ПРОВЕРИТЬ ✦</div>
+    </div>
+    <div id="btn-lamp" class="ui-element icon-btn"><img src="lamp.png" alt=""><div id="lamp-count">0</div></div>
+
+    <div id="tutorial-banner" class="ui-element">
+      <div id="tut-icon">✨</div>
+      <div id="tut-text"></div>
+    </div>
+    <div id="tut-hand">👆</div>
+    <div id="toast"></div>
+
+    <!-- Финальная карточка: вместо День 2 -> кнопка открытия Музыки -->
+    <div id="victory-card">
+      <div class="v-badge">✦ ДЕНЬ 1 ЗАВЕРШЁН ✦</div>
+      <p class="v-verse">«И сказал Бог: да будет свет.<br>И стал свет.»</p>
+      <div class="v-ref">Бытие 1:3</div>
+      <div class="v-btns">
+        <button class="v-btn secondary" onclick="toggleWatchMode()">👁 Полюбоваться</button>
+        <button class="v-btn secondary" onclick="resetLevel()">↺ Заново</button>
+        <button class="v-btn music-go" onclick="openDayMusicFromVictory()">♪ Мелодия Дня →</button>
+      </div>
+    </div>
+
+    <button id="btn-return-victory" onclick="toggleWatchMode()">Вернуться к меню победы</button>
+
+    <div id="modal-book" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>📖 Книга символов — День 1</h2>
+        <div class="book-grid">
+          <div class="book-row"><img src="glif1.png" alt=""><div><h3>Бездна</h3><p>Первозданная пучина до начала творения, покрытая мраком.</p></div></div>
+          <div class="book-row"><img src="glif2.png" alt=""><div><h3>Слово Бога</h3><p>Живой глас Создателя, которым сотворён весь мир.</p></div></div>
+          <div class="book-row"><img src="stone3.png" alt=""><div><h3>Тьма</h3><p>Мгла, лежавшая над бездною в самом начале.</p></div></div>
+          <div class="book-row"><img src="stone4.png" alt=""><div><h3>Луч света</h3><p>Первый свет, отделивший день от ночи по Слову Божьему.</p></div></div>
+        </div>
+        <button class="v-btn" onclick="closeModals()">Понятно</button>
+      </div>
+    </div>
+
+    <div id="modal-settings" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>⚙ Настройки</h2>
+        <div class="setting-row"><span>Звуки камней и света</span><input type="checkbox" id="set-sfx" checked></div>
+        <div class="setting-row"><span>Подсказки обучения</span><input type="checkbox" id="set-tut" checked></div>
+        <div class="setting-row"><span>Пропускать подбор в Музыке (бонус)</span><input type="checkbox" id="set-music-bonus"></div>
+        <div class="setting-row">
+          <span>Громкость фоновой музыки</span>
+          <div class="setting-vol">
+            <input type="range" id="set-music-volume" min="0" max="100" step="1" value="70">
+            <span id="val-music-volume" class="setting-vol-val">70%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Перезапустить День 1</span>
+          <button class="v-btn secondary" style="padding:12px 28px; font-size:28px;" onclick="closeModals(); resetLevel();">Сброс</button>
+        </div>
+        <div class="settings-nav-row">
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(true)">📖 Главы</button>
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(false)">🏠 Меню</button>
+          <button class="v-btn" onclick="closeModals()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 0. МОСТ СОХРАНЕНИЯ И НАВИГАЦИИ
+// =========================================================
+const SAVE_KEY = 'xuni_bible_game_v1';
+const isEmbedded = window.parent && window.parent !== window;
+
+let gameState = {
+  completedDays: [],
+  settings: { sfxEnabled: true, tutorialEnabled: true, autoBonusMelody: false, musicVolume: 0.7 }
+};
+
+function readLocalState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      gameState = { ...gameState, ...p, settings: { ...gameState.settings, ...(p.settings || {}) } };
+    }
+  } catch (_) {}
+}
+readLocalState();
+
+function writeLocalState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (_) {}
+}
+
+function sendBridge(msg) {
+  if (isEmbedded) window.parent.postMessage(msg, '*');
+}
+
+function isDay1UnlockedMusic() {
+  return isWon || (gameState.completedDays && gameState.completedDays.includes(1));
+}
+
+function updateMusicBtnState() {
+  const btn = document.getElementById('btn-music');
+  const active = isDay1UnlockedMusic();
+  btn.classList.toggle('locked', !active);
+}
+
+function applySyncedSettings() {
+  const s = gameState.settings || {};
+  sfxEnabled = s.sfxEnabled !== false;
+  tutEnabled = s.tutorialEnabled !== false;
+  document.getElementById('set-sfx').checked = sfxEnabled;
+  document.getElementById('set-tut').checked = tutEnabled;
+  document.getElementById('set-music-bonus').checked = !!s.autoBonusMelody;
+  const vol = (typeof s.musicVolume === 'number') ? Math.max(0, Math.min(1, s.musicVolume)) : 0.7;
+  document.getElementById('set-music-volume').value = Math.round(vol * 100);
+  document.getElementById('val-music-volume').textContent = Math.round(vol * 100) + '%';
+  updateMusicBtnState();
+  updateUIState();
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'GAME_STATE_SYNC' && msg.state) {
+    gameState = msg.state;
+    applySyncedSettings();
+  }
+});
+
+function goToEarth(openChapters = false) {
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target: 'earth', openChapters });
+  } else {
+    window.location.href = '../../earth/index.html';
+  }
+}
+
+function openDayMusicFromVictory() {
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 1, from: 'victory' });
+  } else {
+    window.location.href = 'music.html?day=1&from=victory' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+  }
+}
+
+function openMusicFromTopBtn() {
+  if (!isDay1UnlockedMusic()) {
+    playStoneClack(105);
+    showToast('🔒 Музыка откроется после прохождения Дня 1!');
+    return;
+  }
+  playStoneClack(195);
+  if (isEmbedded) {
+    sendBridge({
+      type: 'GAME_NAVIGATE',
+      target: 'music',
+      day: 1,
+      from: 'level',
+      returnTarget: { target: 'day', day: 1 }
+    });
+  } else {
+    window.location.href = 'music.html?day=1&from=level&returnDay=1' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+  }
+}
+
+// =========================================================
+// 1. МАСШТАБ И ЗВУК
+// =========================================================
+const STAGE_W = 1080, STAGE_H = 2400;
+let stageScale = 1;
+const stageEl = document.getElementById('stage');
+function resizeStage() {
+  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  stageEl.style.transform = `scale(${stageScale})`;
+}
+window.addEventListener('resize', resizeStage);
+resizeStage();
+
+let audioCtx = null, sfxEnabled = gameState.settings.sfxEnabled !== false;
+function ensureAudio() {
+  if (!sfxEnabled) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playStoneClack(pitch = 165) {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch, t); osc.frequency.exponentialRampToValueAtTime(55, t + 0.09);
+    g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.10);
+  } catch (_) {}
+}
+function playBlueChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [330, 293.66].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.11, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.36);
+    });
+  } catch (_) {}
+}
+function playLightTriumph() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.11, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 1.65);
+    });
+  } catch (_) {}
+}
+
+// =========================================================
+// 2. СОСТОЯНИЕ ИГРЫ
+// =========================================================
+const slots = [
+  { id: 'slot2', el: document.getElementById('slot2'), x: 246, y: 1565, w: 189, h: 190, accept: 'stone3', stoneId: null },
+  { id: 'slot4', el: document.getElementById('slot4'), x: 643, y: 1565, w: 189, h: 190, accept: 'stone4', stoneId: null }
+];
+const stones = [
+  { id: 'stone3', el: document.getElementById('stone3'), w: 167, h: 165, homeX: 659, homeY: 1842, slotId: null, locked: false, name: 'Тьма' },
+  { id: 'stone4', el: document.getElementById('stone4'), w: 167, h: 164, homeX: 260, homeY: 1843, slotId: null, locked: false, name: 'Луч света' }
+];
+
+let isWon = false;
+let tutEnabled = gameState.settings.tutorialEnabled !== false;
+
+const btnCheck = document.getElementById('btn-check');
+const tutBanner = document.getElementById('tutorial-banner');
+const tutIcon = document.getElementById('tut-icon');
+const tutText = document.getElementById('tut-text');
+const tutHand = document.getElementById('tut-hand');
+
+function getStone(id) { return stones.find(s => s.id === id); }
+function getSlot(id)  { return slots.find(s => s.id === id); }
+
+function moveStoneToSlot(stone, slot) {
+  if (stone.locked || isWon) return;
+  const prevSlotId = stone.slotId;
+  if (slot.stoneId && slot.stoneId !== stone.id) {
+    const other = getStone(slot.stoneId);
+    if (other.locked) return;
+    if (prevSlotId) {
+      const oldSlot = getSlot(prevSlotId);
+      oldSlot.stoneId = other.id; other.slotId = oldSlot.id;
+      placeStoneVisuallyInSlot(other, oldSlot);
+    } else {
+      other.slotId = null; returnStoneHomeVisually(other);
+    }
+  } else if (prevSlotId) getSlot(prevSlotId).stoneId = null;
+
+  slot.stoneId = stone.id; stone.slotId = slot.id;
+  placeStoneVisuallyInSlot(stone, slot);
+  clearStoneStates(); playStoneClack(185); updateUIState();
+}
+
+function returnStoneHome(stone) {
+  if (stone.locked || isWon) return;
+  if (stone.slotId) { getSlot(stone.slotId).stoneId = null; stone.slotId = null; }
+  returnStoneHomeVisually(stone);
+  clearStoneStates(); playStoneClack(135); updateUIState();
+}
+
+function placeStoneVisuallyInSlot(stone, slot) {
+  stone.el.style.left = (slot.x + (slot.w - stone.w) / 2) + 'px';
+  stone.el.style.top  = (slot.y + (slot.h - stone.h) / 2) + 'px';
+}
+function returnStoneHomeVisually(stone) {
+  stone.el.style.left = stone.homeX + 'px';
+  stone.el.style.top  = stone.homeY + 'px';
+}
+function clearStoneStates() {
+  stones.forEach(s => { if (!s.locked) s.el.classList.remove('state-blue', 'state-gold'); });
+}
+
+function setTutorial(show, icon, html, showHand = false) {
+  if (!tutEnabled && !isWon) {
+    tutBanner.classList.remove('show');
+    tutHand.classList.remove('active');
+    return;
+  }
+  if (show) { tutIcon.textContent = icon; tutText.innerHTML = html; tutBanner.classList.add('show'); }
+  else tutBanner.classList.remove('show');
+  tutHand.classList.toggle('active', !!showHand && tutEnabled);
+}
+
+function updateUIState() {
+  const filledCount = slots.filter(s => s.stoneId !== null).length;
+  const allFilled = filledCount === slots.length;
+  btnCheck.classList.toggle('ready', allFilled && !isWon);
+  btnCheck.classList.toggle('tut-pulse', allFilled && !isWon);
+  slots.forEach(sl => sl.el.classList.remove('tut-target'));
+  stones.forEach(st => st.el.classList.remove('tut-focus'));
+  if (isWon) { tutHand.classList.remove('active'); return; }
+
+  if (stones.some(s => s.el.classList.contains('state-blue'))) {
+    setTutorial(true, '🔵', '<span class="blue-word">Синее свечение:</span> оба камня нужны в этом дне, но стоят <b>не под своими знаками</b>! Поменяй их местами.', false);
+    return;
+  }
+  if (filledCount === 0) {
+    slots.forEach(sl => sl.el.classList.add('tut-target'));
+    stones.forEach(st => st.el.classList.add('tut-focus'));
+    setTutorial(true, '👆', '<b>Шаг 1:</b> Прочитай <b>Ключ</b> и перетащи подсвеченную <b>Тьму</b> по светящейся стрелке в ячейку под знаком Бездны.', true);
+  } else if (filledCount === 1) {
+    slots.filter(sl => !sl.stoneId).forEach(sl => sl.el.classList.add('tut-target'));
+    stones.filter(st => !st.slotId).forEach(st => st.el.classList.add('tut-focus'));
+    setTutorial(true, '👍', 'Отлично! Теперь поставь <b>второй камень</b> в оставшуюся ячейку.', false);
+  } else if (allFilled) {
+    setTutorial(true, '✦', '<b>Шаг 2:</b> Оба камня встали! Нажми кнопку <b>«ПРОВЕРИТЬ»</b> внизу, чтобы узнать результат.', false);
+  }
+}
+
+btnCheck.addEventListener('click', () => {
+  if (isWon) return;
+  if (slots.filter(s => s.stoneId !== null).length < slots.length) {
+    playStoneClack(105); showToast('Поставь оба камня в ячейки!'); return;
+  }
+  let allCorrect = true;
+  slots.forEach(slot => {
+    const st = getStone(slot.stoneId);
+    if (st.id === slot.accept) {
+      st.locked = true; st.el.classList.remove('state-blue'); st.el.classList.add('state-gold');
+    } else {
+      allCorrect = false; st.el.classList.remove('state-gold'); st.el.classList.add('state-blue');
+    }
+  });
+  if (allCorrect) triggerVictory();
+  else { playBlueChime(); updateUIState(); }
+});
+
+stones.forEach(stone => {
+  let startPX = 0, startPY = 0, startLeft = 0, startTop = 0, isDown = false, hasMoved = false;
+  stone.el.addEventListener('pointerdown', (e) => {
+    if (stone.locked || isWon) return;
+    ensureAudio(); isDown = true; hasMoved = false;
+    stone.el.setPointerCapture(e.pointerId);
+    startPX = e.clientX; startPY = e.clientY;
+    startLeft = parseFloat(stone.el.style.left); startTop = parseFloat(stone.el.style.top);
+  });
+  stone.el.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const dx = (e.clientX - startPX) / stageScale, dy = (e.clientY - startPY) / stageScale;
+    if (!hasMoved && Math.hypot(e.clientX - startPX, e.clientY - startPY) > 8) {
+      hasMoved = true; stone.el.classList.add('dragging'); tutHand.classList.remove('active');
+    }
+    if (hasMoved) {
+      stone.el.classList.add('dragging');
+      stone.el.classList.remove('stone-pressed');
+      const nx = Math.max(0, Math.min(STAGE_W - stone.w, startLeft + dx));
+      const ny = Math.max(0, Math.min(STAGE_H - stone.h, startTop + dy));
+      stone.el.style.left = nx + 'px'; stone.el.style.top = ny + 'px';
+      const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+      slots.forEach(sl => sl.el.classList.toggle('drag-over', cx >= sl.x - 45 && cx <= sl.x + sl.w + 45 && cy >= sl.y - 45 && cy <= sl.y + sl.h + 45));
+    }
+  });
+  const finishDrag = (e) => {
+    if (!isDown) return;
+    isDown = false; stone.el.classList.remove('dragging');
+    slots.forEach(sl => sl.el.classList.remove('drag-over'));
+    if (e.type === 'pointercancel') {
+      if (stone.slotId) placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+      else returnStoneHomeVisually(stone);
+      updateUIState(); return;
+    }
+    if (!hasMoved) {
+      if (stone.slotId) returnStoneHome(stone);
+      else { const emptySlot = slots.find(sl => !sl.stoneId); if (emptySlot) moveStoneToSlot(stone, emptySlot); }
+      showToast('Камень: ' + stone.name); return;
+    }
+    const nx = parseFloat(stone.el.style.left), ny = parseFloat(stone.el.style.top);
+    const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+    let bestSlot = null, bestDist = 180;
+    slots.forEach(sl => {
+      const dist = Math.hypot(cx - (sl.x + sl.w / 2), cy - (sl.y + sl.h / 2));
+      if (dist < bestDist) { bestDist = dist; bestSlot = sl; }
+    });
+    if (bestSlot) moveStoneToSlot(stone, bestSlot); else returnStoneHome(stone);
+  };
+  stone.el.addEventListener('pointerup', finishDrag);
+  stone.el.addEventListener('pointercancel', finishDrag);
+});
+
+const cameraWorld = document.getElementById('camera-world');
+const bgLit = document.getElementById('bg-lit');
+const starFlare = document.getElementById('star-flare');
+const raysCanvas = document.getElementById('light-rays-canvas');
+const rCtx = raysCanvas.getContext('2d');
+const dustCanvas = document.getElementById('dust-canvas');
+const dCtx = dustCanvas.getContext('2d');
+const victoryCard = document.getElementById('victory-card');
+
+const VORTEX_X = 538, VORTEX_Y = 420;
+let lightAnimActive = false, lightStartTime = 0;
+
+const motes = Array.from({ length: 52 }, () => ({
+  x: VORTEX_X + (Math.random() - 0.5) * 420, y: VORTEX_Y + (Math.random() - 0.5) * 360,
+  vx: (Math.random() - 0.5) * 0.55, vy: -0.35 - Math.random() * 0.75,
+  r: 2.2 + Math.random() * 4.5, phase: Math.random() * Math.PI * 2
+}));
+
+function triggerVictory() {
+  isWon = true;
+  btnCheck.classList.remove('ready', 'tut-pulse');
+  playLightTriumph();
+
+  // Сохраняем завершение Дня 1 (открывает кнопку Музыки и +5 нот)
+  if (!gameState.completedDays) gameState.completedDays = [];
+  if (!gameState.completedDays.includes(1)) gameState.completedDays.push(1);
+  writeLocalState();
+  sendBridge({ type: 'GAME_COMPLETE_PUZZLE_DAY', day: 1 });
+  updateMusicBtnState();
+
+  setTutorial(true, '✨', '<b>Золотое свечение!</b> Все камни стоят на своих местах — <b>Да будет Свет!</b>', false);
+  setTimeout(() => {
+    if (!isWon) return;
+    stageEl.classList.add('ui-hidden');
+    lightAnimActive = true;
+    lightStartTime = performance.now();
+  }, 550);
+  setTimeout(() => { if (isWon) victoryCard.classList.add('show'); }, 3000);
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutSine(t) { return 0.5 - 0.5 * Math.cos(Math.PI * t); }
+
+function renderLoop(now) {
+  const sec = now * 0.001;
+  rCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  dCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  if (lightAnimActive) {
+    const t = Math.max(0, (now - lightStartTime) / 1000);
+    const camEase = easeInOutSine(Math.min(1, t / 2.6));
+    cameraWorld.style.transform = `translate3d(0, ${(30 * camEase).toFixed(1)}px, 0) scale(${(1.0 + 0.28 * camEase + 0.008 * Math.sin(sec * 0.7)).toFixed(4)})`;
+
+    const starRise = easeOutCubic(Math.min(1, t / 0.45));
+    const starFadeOut = t < 1.3 ? 1 : Math.max(0.42, 1 - (t - 1.3) * 0.35);
+    starFlare.style.opacity = (starRise * starFadeOut).toFixed(3);
+    starFlare.style.transform = `scale(${(0.35 + 1.25 * starRise * (1 + 0.14 * Math.sin(sec * 3.5))).toFixed(3)}) rotate(${(sec * 22).toFixed(1)}deg)`;
+
+    const revealEase = easeOutCubic(Math.min(1, t / 2.2));
+    bgLit.style.opacity = Math.min(1, revealEase * 1.35).toFixed(3);
+    bgLit.style.setProperty('--light-r', (revealEase * 2400).toFixed(0) + 'px');
+
+    const rayAlpha = Math.min(1, t / 0.85) * (0.86 + 0.14 * Math.sin(sec * 2.1));
+    const coreGlow = rCtx.createRadialGradient(VORTEX_X, VORTEX_Y, 10, VORTEX_X, VORTEX_Y, 640 * Math.min(1.15, 0.4 + 0.75 * revealEase));
+    coreGlow.addColorStop(0, `rgba(255, 248, 205, ${0.72 * rayAlpha})`);
+    coreGlow.addColorStop(0.28, `rgba(255, 208, 105, ${0.42 * rayAlpha})`);
+    coreGlow.addColorStop(0.65, `rgba(235, 145, 55, ${0.14 * rayAlpha})`);
+    coreGlow.addColorStop(1, 'rgba(220, 120, 40, 0)');
+    rCtx.fillStyle = coreGlow; rCtx.beginPath(); rCtx.arc(VORTEX_X, VORTEX_Y, 720, 0, Math.PI * 2); rCtx.fill();
+
+    rCtx.save(); rCtx.translate(VORTEX_X, VORTEX_Y); rCtx.rotate(sec * 0.11);
+    for (let i = 0; i < 14; i++) {
+      rCtx.rotate((Math.PI * 2) / 14);
+      const len = (740 + 80 * Math.sin(sec * 1.4 + i)) * (0.35 + 0.65 * revealEase);
+      const g = rCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, `rgba(255, 242, 185, ${0.34 * rayAlpha})`);
+      g.addColorStop(0.45, `rgba(255, 196, 95, ${0.14 * rayAlpha})`);
+      g.addColorStop(1, 'rgba(255, 175, 75, 0)');
+      rCtx.fillStyle = g; rCtx.beginPath(); rCtx.moveTo(0, -10); rCtx.lineTo(len, -82); rCtx.lineTo(len, 82); rCtx.lineTo(0, 10); rCtx.closePath(); rCtx.fill();
+    }
+    rCtx.rotate(-sec * 0.21);
+    for (let i = 0; i < 10; i++) {
+      rCtx.rotate((Math.PI * 2) / 10);
+      const len = (640 + 60 * Math.cos(sec * 1.9 + i)) * (0.4 + 0.6 * revealEase);
+      const g = rCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, `rgba(255, 250, 220, ${0.32 * rayAlpha})`);
+      g.addColorStop(0.5, `rgba(255, 220, 130, ${0.10 * rayAlpha})`);
+      g.addColorStop(1, 'rgba(255, 200, 100, 0)');
+      rCtx.fillStyle = g; rCtx.beginPath(); rCtx.moveTo(0, -4); rCtx.lineTo(len, -34); rCtx.lineTo(len, 34); rCtx.lineTo(0, 4); rCtx.closePath(); rCtx.fill();
+    }
+    rCtx.restore();
+
+    const dustFade = Math.min(1, t / 1.0);
+    motes.forEach(m => {
+      m.x += m.vx + Math.sin(sec * 1.5 + m.phase) * 0.35; m.y += m.vy;
+      if (m.y < -20 || m.x < 40 || m.x > 1040) { m.x = VORTEX_X + (Math.random() - 0.5) * 320; m.y = VORTEX_Y + (Math.random() - 0.5) * 200 + 80; }
+      const a = (0.3 + 0.6 * Math.sin(sec * 2.4 + m.phase)) * dustFade;
+      const mg = dCtx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.5);
+      mg.addColorStop(0, `rgba(255, 242, 185, ${Math.max(0, a)})`); mg.addColorStop(1, 'rgba(255, 195, 90, 0)');
+      dCtx.fillStyle = mg; dCtx.beginPath(); dCtx.arc(m.x, m.y, m.r * 2.5, 0, Math.PI * 2); dCtx.fill();
+    });
+  }
+  requestAnimationFrame(renderLoop);
+}
+
+function resetLevel() {
+  isWon = false; lightAnimActive = false;
+  cameraWorld.style.transform = 'translate3d(0, 0, 0) scale(1)';
+  bgLit.style.opacity = '0'; bgLit.style.setProperty('--light-r', '0px');
+  starFlare.style.opacity = '0'; victoryCard.classList.remove('show');
+  stageEl.classList.remove('ui-hidden'); document.getElementById('btn-return-victory').classList.remove('show');
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => { st.locked = false; st.slotId = null; st.el.classList.remove('state-blue', 'state-gold'); returnStoneHomeVisually(st); });
+  updateUIState();
+}
+
+document.getElementById('btn-reload').addEventListener('click', () => {
+  if (isWon) return;
+  playStoneClack(120);
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    if (!st.locked) { st.slotId = null; st.el.classList.remove('state-blue'); returnStoneHomeVisually(st); }
+    else getSlot(st.slotId).stoneId = st.id;
+  });
+  updateUIState();
+});
+
+function toggleWatchMode() {
+  const showCard = !victoryCard.classList.contains('show');
+  victoryCard.classList.toggle('show', showCard);
+  document.getElementById('btn-return-victory').classList.toggle('show', !showCard);
+}
+
+document.querySelectorAll('.glif-btn').forEach(g => {
+  g.addEventListener('click', () => { playStoneClack(210); showToast(g.dataset.title); });
+});
+document.getElementById('btn-book').addEventListener('click', () => { playStoneClack(180); document.getElementById('modal-book').classList.add('open'); });
+document.getElementById('btn-settings').addEventListener('click', () => { playStoneClack(160); applySyncedSettings(); document.getElementById('modal-settings').classList.add('open'); });
+document.getElementById('btn-back').addEventListener('click', () => { playStoneClack(140); goToEarth(false); });
+document.getElementById('btn-music').addEventListener('click', openMusicFromTopBtn);
+
+function pushSettingPatch(patch) {
+  gameState.settings = { ...gameState.settings, ...patch };
+  writeLocalState();
+  sendBridge({ type: 'GAME_UPDATE_SETTINGS', patch });
+}
+
+document.getElementById('set-sfx').addEventListener('change', e => { sfxEnabled = e.target.checked; pushSettingPatch({ sfxEnabled }); });
+document.getElementById('set-tut').addEventListener('change', e => { tutEnabled = e.target.checked; pushSettingPatch({ tutorialEnabled: tutEnabled }); updateUIState(); });
+document.getElementById('set-music-bonus').addEventListener('change', e => { pushSettingPatch({ autoBonusMelody: e.target.checked }); });
+function onMusicVolumeInput(e) {
+  const pct = Number(e.target.value);
+  const v = Math.max(0, Math.min(1, pct / 100));
+  document.getElementById('val-music-volume').textContent = pct + '%';
+  pushSettingPatch({ musicVolume: v });
+  window.dispatchEvent(new CustomEvent('bible:bgmusicvolume', { detail: { volume: v } }));
+}
+document.getElementById('set-music-volume').addEventListener('input', onMusicVolumeInput);
+document.getElementById('set-music-volume').addEventListener('change', onMusicVolumeInput);
+
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+applySyncedSettings();
+if (isEmbedded) sendBridge({ type: 'SCENE_READY', scene: 'day1' });
+requestAnimationFrame(renderLoop);
+</script>
+<link rel="stylesheet" href="../../tutorial-focus.css">
+<script src="../../tutorial-focus.js"></script>
+</body>
+</html>

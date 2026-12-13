@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — День 2 (Обучение)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="../../bg_music.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+      font-variant-numeric: lining-nums;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040811;
+      overflow: hidden;
+      font-family: 'Lora', Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: #050a14;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
+      flex-shrink: 0;
+    }
+
+    /* Общий мир для наезда камеры к небу и водам при победе */
+    #camera-world {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: 540px 260px;
+      transition: transform 1.45s cubic-bezier(0.25, 0.85, 0.25, 1);
+      will-change: transform;
+      pointer-events: none;
+    }
+    #camera-world.zoom-sky {
+      transform: scale(1.28);
+    }
+
+    .world-layer {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    #backwayer      { opacity: 0; }
+    #backwayer-dark { opacity: 1; }
+    .sky-cloud      { opacity: 0; transform-origin: 50% 50%; }
+    .sea-wave       { opacity: 0; transform-origin: 50% 50%; }
+
+    #frame-2 {
+      position: absolute;
+      left: 0; top: 0; width: 1080px; height: 2400px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #sky-rays-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 21;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    #dust-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    #fx-sparks {
+      position: absolute;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+    }
+
+    /* Слои интерфейса */
+    .ui-element { position: absolute; transition: opacity 0.65s ease, transform 0.65s ease; }
+    #stage.ui-hidden .ui-element { opacity: 0 !important; pointer-events: none !important; transform: translateY(35px); }
+
+    .icon-btn { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.65s ease; }
+    .icon-btn:hover { filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 210, 120, 0.45)); }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn img { width: 100%; height: 100%; display: block; }
+
+    /* Кнопка Музыки (music.png) с замком до победы как в 1day.html */
+    #btn-music {
+      left: 773px;
+      top: 23px;
+      width: 176px;
+      height: 177px;
+      z-index: 37;
+    }
+    #btn-music.locked { cursor: not-allowed; }
+    #btn-music.locked img {
+      filter: grayscale(0.65) brightness(0.68);
+      opacity: 0.72;
+    }
+    #btn-music.locked:hover { filter: none; }
+    #btn-music.locked:active { transform: scale(0.97); }
+    .music-lock-badge {
+      position: absolute;
+      right: 16px;
+      bottom: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #142138;
+      border: 3px solid #d4a65a;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+    #btn-music.locked .music-lock-badge { display: flex; }
+
+    /* Заголовок уровня */
+    #title-wrap {
+      left: 271px; top: 37px; width: 502px; height: 121px; z-index: 28;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    #title-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #title-text {
+      position: relative; z-index: 1; color: #f4ead5;
+      font-size: 30px; font-weight: 700; letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      margin-top: -4px;
+    }
+
+    /* Свиток Ключей */
+    #key-box {
+      left: 3px; top: 923px; width: 1061px; height: 478px; z-index: 27;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 48px 142px 76px 132px; pointer-events: none;
+    }
+    #key-box img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #key-content { position: relative; z-index: 1; text-align: center; }
+    #key-label { font-size: 36px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase; color: #6b3b1e; margin-bottom: 14px; }
+    #key-verse { font-size: 46px; line-height: 1.32; font-weight: 700; color: #182233; }
+
+    #desk-bg    { left: 18px; top: 1381px; width: 1031px; height: 425px; z-index: 21; pointer-events: none; }
+    #stone-tray { left: 18px; top: 1824px; width: 1031px; height: 244px; z-index: 24; pointer-events: none; }
+
+    .glif-btn { position: absolute; cursor: pointer; transition: transform 0.15s ease, filter 0.2s ease, opacity 0.65s ease; }
+    .glif-btn:hover { transform: scale(1.07); filter: drop-shadow(0 0 12px rgba(255, 220, 140, 0.65)); }
+    .glif-btn img { width: 100%; height: 100%; display: block; }
+
+    .slot {
+      position: absolute; width: 189px; height: 190px; border-radius: 22px;
+      transition: box-shadow 0.22s ease, transform 0.22s ease, opacity 0.65s ease;
+    }
+    .slot img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .slot.drag-over { box-shadow: 0 0 0 6px rgba(255, 212, 115, 0.9), 0 0 36px rgba(255, 196, 80, 0.85); transform: scale(1.04); }
+    .slot.tut-target { animation: slotPulse 1.3s ease-in-out infinite; }
+    @keyframes slotPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 214, 120, 0.35), 0 0 16px rgba(255, 195, 90, 0.25); }
+      50%      { box-shadow: 0 0 0 7px rgba(255, 224, 145, 0.95), 0 0 36px rgba(255, 200, 90, 0.75); }
+    }
+
+    /* Камни (с наложением реального crack.png как у Ноя!) */
+    .stone {
+      position: absolute; cursor: grab; touch-action: none; border-radius: 22px;
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.22s ease, filter 0.28s ease, box-shadow 0.28s ease, opacity 0.65s ease;
+      will-change: left, top, transform;
+    }
+    .stone img.stone-face {
+      width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 20px;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+    }
+    .stone img.stone-crack {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; border-radius: 16px; pointer-events: none; z-index: 5;
+      opacity: 0; mix-blend-mode: multiply; filter: contrast(1.45);
+      transition: opacity 0.06s ease;
+    }
+    .stone.cracking img.stone-crack { opacity: 0.96; }
+
+    .stone.dragging {
+      cursor: grabbing; z-index: 60 !important; transition: none !important; transform: scale(1.13);
+    }
+    .stone.dragging img.stone-face { filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.78)); }
+
+    .stone.state-blue {
+      box-shadow: 0 0 0 6px #58b8ff, 0 0 36px 10px rgba(68, 172, 255, 0.85);
+      animation: bluePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes bluePulse {
+      0%, 100% { box-shadow: 0 0 0 5px #58b8ff, 0 0 26px 6px rgba(68, 172, 255, 0.75); }
+      50%      { box-shadow: 0 0 0 8px #9ad6ff, 0 0 44px 14px rgba(88, 188, 255, 1); }
+    }
+
+    .stone.state-gold {
+      cursor: default;
+      box-shadow: 0 0 0 6px #ffd466, 0 0 40px 12px rgba(255, 198, 70, 0.95);
+      animation: goldLock 0.55s ease forwards;
+    }
+    @keyframes goldLock { 0% { transform: scale(1.1); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+    .stone.cracking {
+      z-index: 900 !important; transition: none !important;
+      animation: crackJitter 0.45s linear infinite;
+      filter: brightness(0.78) drop-shadow(0 0 16px rgba(255, 70, 50, 0.75));
+    }
+    @keyframes crackJitter {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+      15%  { transform: translate(-11px, 6px) rotate(-6deg) scale(1.08); }
+      30%  { transform: translate(12px, -7px) rotate(5deg) scale(1.05); }
+      45%  { transform: translate(-9px, -5px) rotate(-4deg) scale(1.07); }
+      60%  { transform: translate(10px, 8px) rotate(6deg) scale(1.04); }
+      75%  { transform: translate(-7px, 4px) rotate(-5deg) scale(1.06); }
+      90%  { transform: translate(8px, -4px) rotate(4deg) scale(1.05); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+    }
+    .stone.falling {
+      z-index: 910 !important; transition: none !important; pointer-events: none !important;
+    }
+    .stone.falling img.stone-crack { opacity: 0.96; }
+
+    #btn-check {
+      left: 282px; top: 2144px; width: 522px; height: 150px; z-index: 25;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0.62; filter: grayscale(0.25);
+      transition: all 0.25s ease, opacity 0.65s ease, transform 0.65s ease;
+    }
+    #btn-check.ready { opacity: 1; filter: none; }
+    #btn-check.tut-pulse { animation: checkPulse 1.25s ease-in-out infinite; }
+    @keyframes checkPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 200, 95, 0.5)); }
+      50%      { transform: scale(1.045); filter: drop-shadow(0 0 32px rgba(255, 215, 110, 1)); }
+    }
+    #btn-check:active { transform: scale(0.95) !important; }
+    #btn-check img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(8px 14px 18px rgba(0, 0, 0, 0.72)); }
+    #btn-check-label { position: relative; z-index: 1; color: #f6e9cc; font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); pointer-events: none; }
+
+    /* Лампа скрыта в обучении Дня 2 (как в Дне 1), откроется со следующих уровней */
+    #btn-lamp { display: none !important; }
+
+    #tutorial-banner {
+      position: absolute; left: 60px; right: 60px; top: 748px; z-index: 50;
+      background: rgba(15, 26, 46, 0.94); border: 3px solid #e6b868; border-radius: 28px;
+      padding: 24px 36px; color: #faf2e4;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(230, 184, 104, 0.25);
+      display: flex; align-items: center; gap: 22px; pointer-events: none;
+      opacity: 0; transform: translateY(16px); transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #tutorial-banner.show { opacity: 1; transform: translateY(0); }
+    #tut-icon { font-size: 46px; flex-shrink: 0; }
+    #tut-text { font-size: 31px; line-height: 1.35; font-weight: 600; }
+    #tut-text b { color: #ffd466; }
+    #tut-text .blue-word { color: #6bc4ff; font-weight: 700; }
+    #tut-text .red-word  { color: #ff8577; font-weight: 700; }
+
+    #toast {
+      position: absolute; left: 50%; top: 1300px; transform: translateX(-50%) translateY(12px); z-index: 90;
+      background: rgba(14, 24, 42, 0.94); color: #f8efdf; border: 2px solid #e0a97b;
+      padding: 16px 38px; border-radius: 36px; font-size: 32px; font-weight: 700; opacity: 0;
+      pointer-events: none; transition: all 0.22s ease; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75); white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Финальная карточка 1-в-1 как в 1day.html */
+    #victory-card {
+      position: absolute; left: 65px; right: 65px; bottom: 95px; z-index: 80;
+      background: rgba(13, 22, 39, 0.92); border: 4px solid #e5b762; border-radius: 38px;
+      padding: 46px 44px; text-align: center; color: #f7efe2;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 204, 92, 0.25);
+      opacity: 0; pointer-events: none; transform: translateY(60px) scale(0.95);
+      transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #victory-card.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .v-badge { display: inline-block; font-size: 28px; letter-spacing: 3px; color: #ffd670; font-weight: 700; margin-bottom: 18px; }
+    .v-verse { font-size: 36px; line-height: 1.42; font-style: italic; color: #fff8eb; margin: 0 0 14px; }
+    .v-ref { font-size: 30px; color: #d9a76a; font-weight: 700; margin-bottom: 34px; }
+    .v-btns { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+    .v-btn {
+      background: linear-gradient(180deg, #df995b, #b66838); color: #fff; border: 3px solid #f7ebd7;
+      border-radius: 50px; padding: 22px 46px; font-size: 34px; font-weight: 700; font-family: inherit;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .v-btn.music-go {
+      background: linear-gradient(180deg, #5d3d91, #35205c);
+      border-color: #ffe39b;
+      box-shadow: 0 10px 30px rgba(130, 88, 210, 0.45);
+    }
+    .v-btn.secondary { background: rgba(28, 46, 76, 0.9); border-color: rgba(230, 184, 104, 0.65); font-size: 30px; padding: 20px 34px; }
+    .v-btn:active { transform: scale(0.96); }
+
+    #btn-return-victory {
+      position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 85;
+      background: rgba(16, 27, 46, 0.88); color: #f7ebd7; border: 2px solid #e5b762;
+      border-radius: 40px; padding: 18px 44px; font-size: 32px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: none;
+    }
+    #btn-return-victory.show { display: block; }
+
+    /* Модалки (Книга символов и Настройки 1-в-1 как в 1day.html) */
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 200;
+      background: rgba(5, 10, 20, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 55px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 920px; background: #132138; border: 4px solid #d4a65a; border-radius: 36px;
+      padding: 50px; color: #f5ede0; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9); text-align: center;
+    }
+    .modal-card h2 { font-size: 48px; margin: 0 0 30px; color: #f3c878; }
+    .book-grid { display: flex; flex-direction: column; gap: 16px; text-align: left; margin-bottom: 34px; max-height: 1180px; overflow-y: auto; }
+    .book-row {
+      display: flex; align-items: center; gap: 24px;
+      background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(224, 169, 123, 0.3);
+      border-radius: 22px; padding: 16px 24px;
+    }
+    .book-row img { width: 92px; height: 92px; object-fit: contain; flex-shrink: 0; background: rgba(243, 236, 225, 0.12); border-radius: 16px; padding: 8px; }
+    .book-row h3 { margin: 0 0 6px; font-size: 31px; color: #ffd670; }
+    .book-row p  { margin: 0; font-size: 26px; color: #dce4f2; line-height: 1.3; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-size: 34px; text-align: left; gap: 20px;
+    }
+    .setting-row input[type="checkbox"] { width: 52px; height: 52px; accent-color: #d4a65a; cursor: pointer; flex-shrink: 0; }
+    .setting-vol { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .setting-vol input[type="range"] { width: 260px; accent-color: #d4a65a; cursor: pointer; touch-action: auto; }
+    .setting-vol-val { min-width: 68px; text-align: right; color: #f3c878; font-weight: 700; }
+    .settings-nav-row { display: flex; gap: 20px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+
+    <!-- Живой мир для наезда камеры (сначала видна только backwayer_dark и 2.png) -->
+    <div id="camera-world">
+      <img id="backwayer"      src="backwayer.png"      class="world-layer" style="left:0; top:0; width:1080px; height:1162px; z-index:0;" alt="">
+      <img id="backwayer-dark" src="backwayer_dark.png" class="world-layer" style="left:0; top:0; width:1080px; height:1162px; z-index:1;" alt="">
+
+      <!-- Облака (вылетают при победе) -->
+      <img id="clouds_tback" src="clouds_tback.png" class="world-layer sky-cloud" style="left:0; top:171px; width:1080px; height:331px; z-index:2;" alt="">
+      <img id="clouds_midle" src="clouds_midle.png" class="world-layer sky-cloud" style="left:0; top:11px; width:1080px; height:311px; z-index:3;" alt="">
+      <img id="clouds_top"   src="clouds_top.png"   class="world-layer sky-cloud" style="left:0; top:0; width:1080px; height:181px; z-index:4;" alt="">
+      <img id="cloud5"       src="cloud5.png"       class="world-layer sky-cloud" style="left:633px; top:318px; width:162px; height:48px; z-index:5;" alt="">
+      <img id="cloud4"       src="cloud4.png"       class="world-layer sky-cloud" style="left:273px; top:312px; width:186px; height:50px; z-index:6;" alt="">
+      <img id="cloud1"       src="cloud1.png"       class="world-layer sky-cloud" style="left:0; top:167px; width:366px; height:174px; z-index:7;" alt="">
+      <img id="cloud2"       src="cloud2.png"       class="world-layer sky-cloud" style="left:451px; top:0; width:629px; height:207px; z-index:8;" alt="">
+      <img id="cloud3"       src="cloud3.png"       class="world-layer sky-cloud" style="left:761px; top:181px; width:319px; height:90px; z-index:9;" alt="">
+
+      <!-- Волны (вылетают и плавно колышутся как у Ноя!) -->
+      <img id="waves_background"  src="waves_background.png"  class="world-layer sea-wave" style="left:0; top:650px; width:1077px; height:720px; z-index:10;" alt="">
+      <img id="wawes_back"        src="wawes_back.png"        class="world-layer sea-wave" style="left:0; top:365px; width:1080px; height:202px; z-index:11;" alt="">
+      <img id="wave_litlback"     src="wave_litlback.png"     class="world-layer sea-wave" style="left:848px; top:407px; width:166px; height:25px; z-index:12;" alt="">
+      <img id="wave_litleback2"   src="wave_litleback2.png"   class="world-layer sea-wave" style="left:242px; top:403px; width:166px; height:25px; z-index:13;" alt="">
+      <img id="waves_bacj_midle"  src="waves_bacj_midle.png"  class="world-layer sea-wave" style="left:0; top:407px; width:1080px; height:159px; z-index:14;" alt="">
+      <img id="wawes_back_midle2" src="wawes_back_midle2.png" class="world-layer sea-wave" style="left:0; top:496px; width:1080px; height:212px; z-index:15;" alt="">
+      <img id="wawves_midle"      src="wawves_midle.png"      class="world-layer sea-wave" style="left:0; top:606px; width:1080px; height:282px; z-index:16;" alt="">
+      <img id="waves_front"       src="waves_front.png"       class="world-layer sea-wave" style="left:58px; top:735px; width:1004px; height:322px; z-index:17;" alt="">
+      <img id="waves_front2"      src="waves_front2.png"      class="world-layer sea-wave" style="left:159px; top:871px; width:885px; height:180px; z-index:18;" alt="">
+      <img id="waves_front_first" src="waves_front_first.png" class="world-layer sea-wave" style="left:27px; top:829px; width:821px; height:228px; z-index:19;" alt="">
+
+      <!-- 20. Основная космическая рамка -->
+      <img id="frame-2" src="2.png" alt="">
+
+      <!-- Лучи света и золотые пылинки в открывшемся небе -->
+      <canvas id="sky-rays-canvas" width="1080" height="2400"></canvas>
+      <canvas id="dust-canvas" width="1080" height="2400"></canvas>
+    </div>
+
+    <!-- Искры награды и внимания -->
+    <canvas id="fx-sparks" width="1080" height="2400"></canvas>
+
+    <!-- Верхняя панель -->
+    <div id="btn-back" class="ui-element icon-btn" style="left:0; top:22px; width:162px; height:178px; z-index:38;" title="В главное меню">
+      <img src="back.png" alt="Назад">
+    </div>
+    <div id="btn-book" class="ui-element icon-btn" style="left:132px; top:22px; width:176px; height:177px; z-index:36;" title="Книга символов">
+      <img src="book.png" alt="Книга">
+    </div>
+    <div id="title-wrap" class="ui-element">
+      <img src="day__2_name.png" alt="">
+      <div id="title-text">ДЕНЬ 2 • 2/7</div>
+    </div>
+    <div id="btn-music" class="ui-element icon-btn locked" title="Музыка Творения">
+      <img src="music.png" alt="Музыка">
+      <div class="music-lock-badge">🔒</div>
+    </div>
+    <div id="btn-settings" class="ui-element icon-btn" style="left:914px; top:23px; width:159px; height:174px; z-index:34;" title="Настройки">
+      <img src="settings.png" alt="Настройки">
+    </div>
+
+    <!-- Свиток с ключом -->
+    <div id="key-box" class="ui-element">
+      <img src="key.png" alt="">
+      <div id="key-content">
+        <div id="key-label">Ключ</div>
+        <div id="key-verse">И отделил Бог небо от&nbsp;воды, ветрами с&nbsp;волнами играя.</div>
+      </div>
+    </div>
+
+    <img id="desk-bg" src="desc.png" class="ui-element" alt="">
+    <img id="stone-tray" src="stone_back_desc.png" class="ui-element" alt="">
+
+    <!-- Верхние глифы (glif2 = Небо слева, glif1 = Ветер справа) -->
+    <div id="glif2" class="ui-element glif-btn" style="left:247px; top:1438px; width:178px; height:128px; z-index:30;" data-title="Небо — свод между водами">
+      <img src="glif2.png" alt="Небо">
+    </div>
+    <div id="glif1" class="ui-element glif-btn" style="left:657px; top:1420px; width:168px; height:146px; z-index:29;" data-title="Ветер — порыв над волной">
+      <img src="glif1.png" alt="Ветер">
+    </div>
+
+    <div id="slot2" class="ui-element slot" style="left:242px; top:1573px; z-index:22;" data-accept="stone2"><img src="slot2.png" alt=""></div>
+    <div id="slot4" class="ui-element slot" style="left:641px; top:1573px; z-index:23;" data-accept="stone1"><img src="slot4.png" alt=""></div>
+
+    <!-- Камни (с наложением реального crack.png как в noah_editor!) -->
+    <div id="stone2" class="ui-element stone" style="left:256px; top:1864px; width:161px; height:163px; z-index:32;" data-name="Вода">
+      <img class="stone-face" src="stone2.png" alt="Вода">
+      <img class="stone-crack" src="crack.png" alt="">
+    </div>
+    <div id="stone3" class="ui-element stone" style="left:459px; top:1864px; width:161px; height:163px; z-index:33;" data-name="Ворон">
+      <img class="stone-face" src="stone3.png" alt="Ворон">
+      <img class="stone-crack" src="crack.png" alt="">
+    </div>
+    <div id="stone1" class="ui-element stone" style="left:656px; top:1865px; width:160px; height:162px; z-index:31;" data-name="Волна">
+      <img class="stone-face" src="stone1.png" alt="Волна">
+      <img class="stone-crack" src="crack.png" alt="">
+    </div>
+
+    <div id="btn-reload" class="ui-element icon-btn" style="left:30px; top:2133px; width:203px; height:205px; z-index:35;" title="Сбросить камни">
+      <img src="reload.png" alt="Сброс">
+    </div>
+    <div id="btn-check" class="ui-element" title="Проверить">
+      <img src="chek.png" alt="">
+      <div id="btn-check-label">✦ ПРОВЕРИТЬ ✦</div>
+    </div>
+    <div id="btn-lamp" class="ui-element icon-btn" style="left:846px; top:2092px; width:206px; height:287px; z-index:26;"><img src="lamp.png" alt=""><div id="lamp-count">0</div></div>
+
+    <div id="tutorial-banner" class="ui-element">
+      <div id="tut-icon">✨</div>
+      <div id="tut-text"></div>
+    </div>
+    <div id="toast"></div>
+
+    <!-- Финальная карточка 1-в-1 как в 1day.html -->
+    <div id="victory-card">
+      <div class="v-badge">✦ ДЕНЬ 2 ЗАВЕРШЁН ✦</div>
+      <p class="v-verse">«И создал Бог твердь, и отделил воду,<br>которая под твердью, от воды,<br>которая над твердью...»</p>
+      <div class="v-ref">Бытие 1:7–8</div>
+      <div class="v-btns">
+        <button class="v-btn secondary" onclick="toggleWatchMode()">👁 Полюбоваться</button>
+        <button class="v-btn secondary" onclick="resetLevel()">↺ Заново</button>
+        <button class="v-btn music-go" onclick="openDayMusicFromVictory()">♪ Мелодия Дня →</button>
+      </div>
+    </div>
+
+    <button id="btn-return-victory" onclick="toggleWatchMode()">Вернуться к меню победы</button>
+
+    <!-- Модалка Книги символов -->
+    <div id="modal-book" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>📖 Книга символов — День 2</h2>
+        <div class="book-grid">
+          <div class="book-row"><img src="glif2.png" alt=""><div><h3>Небо (Твердь)</h3><p>Простор между нижними водами и верхними облаками.</p></div></div>
+          <div class="book-row"><img src="glif1.png" alt=""><div><h3>Ветер</h3><p>Дыхание воздуха, играющее морскими волнами.</p></div></div>
+          <div class="book-row"><img src="stone2.png" alt=""><div><h3>Вода</h3><p>Стихия вод, отделённая от небесной тверди.</p></div></div>
+          <div class="book-row"><img src="stone1.png" alt=""><div><h3>Волна</h3><p>Морской гребень, гонимый ветрами.</p></div></div>
+          <div class="book-row"><img src="stone3.png" alt=""><div><h3>Ворон</h3><p>Птица неба. Птиц Бог сотворит лишь на 5-й день!</p></div></div>
+        </div>
+        <button class="v-btn" onclick="closeModals()">Понятно</button>
+      </div>
+    </div>
+
+    <!-- Модалка Настроек (1-в-1 с 1day.html) -->
+    <div id="modal-settings" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>⚙ Настройки</h2>
+        <div class="setting-row"><span>Звуки камней и света</span><input type="checkbox" id="set-sfx" checked></div>
+        <div class="setting-row"><span>Подсказки обучения</span><input type="checkbox" id="set-tut" checked></div>
+        <div class="setting-row"><span>Пропускать подбор в Музыке (бонус)</span><input type="checkbox" id="set-music-bonus"></div>
+        <div class="setting-row">
+          <span>Громкость фоновой музыки</span>
+          <div class="setting-vol">
+            <input type="range" id="set-music-volume" min="0" max="100" step="1" value="70">
+            <span id="val-music-volume" class="setting-vol-val">70%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Перезапустить День 2</span>
+          <button class="v-btn secondary" style="padding:12px 28px; font-size:28px;" onclick="closeModals(); resetLevel();">Сброс</button>
+        </div>
+        <div class="settings-nav-row">
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(true)">📖 Главы</button>
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(false)">🏠 Меню</button>
+          <button class="v-btn" onclick="closeModals()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 0. МОСТ СОХРАНЕНИЯ И НАВИГАЦИИ (как в 1day.html)
+// =========================================================
+const SAVE_KEY = 'xuni_bible_game_v1';
+const isEmbedded = window.parent && window.parent !== window;
+
+let gameState = {
+  completedDays: [],
+  settings: { sfxEnabled: true, tutorialEnabled: true, autoBonusMelody: false, musicVolume: 0.7 }
+};
+
+function readLocalState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      gameState = { ...gameState, ...p, settings: { ...gameState.settings, ...(p.settings || {}) } };
+    }
+  } catch (_) {}
+}
+readLocalState();
+
+function writeLocalState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (_) {}
+}
+function sendBridge(msg) {
+  if (isEmbedded) window.parent.postMessage(msg, '*');
+}
+
+function isDay2UnlockedMusic() {
+  return isWon || (gameState.completedDays && gameState.completedDays.includes(2));
+}
+function updateMusicBtnState() {
+  const btn = document.getElementById('btn-music');
+  btn.classList.toggle('locked', !isDay2UnlockedMusic());
+}
+
+function applySyncedSettings() {
+  const s = gameState.settings || {};
+  sfxEnabled = s.sfxEnabled !== false;
+  tutEnabled = s.tutorialEnabled !== false;
+  document.getElementById('set-sfx').checked = sfxEnabled;
+  document.getElementById('set-tut').checked = tutEnabled;
+  document.getElementById('set-music-bonus').checked = !!s.autoBonusMelody;
+  const vol = (typeof s.musicVolume === 'number') ? Math.max(0, Math.min(1, s.musicVolume)) : 0.7;
+  document.getElementById('set-music-volume').value = Math.round(vol * 100);
+  document.getElementById('val-music-volume').textContent = Math.round(vol * 100) + '%';
+  updateMusicBtnState();
+  updateUIState();
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'GAME_STATE_SYNC' && msg.state) {
+    gameState = msg.state;
+    applySyncedSettings();
+  }
+});
+
+function goToEarth(openChapters = false) {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'earth', openChapters });
+  else window.location.href = '../../earth/index.html';
+}
+function openDayMusicFromVictory() {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 2, from: 'victory' });
+  else window.location.href = '../1day/music.html?day=2&from=victory' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+}
+function openMusicFromTopBtn() {
+  if (!isDay2UnlockedMusic()) {
+    playStoneClack(105);
+    showToast('🔒 Музыка Дня 2 откроется после прохождения уровня!');
+    return;
+  }
+  playStoneClack(195);
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 2, from: 'level', returnTarget: { target: 'day', day: 2 } });
+  } else {
+    window.location.href = '../1day/music.html?day=2&from=level&returnDay=2' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+  }
+}
+
+// =========================================================
+// 1. МАСШТАБ И ЗВУК (камни, треск как у Ноя, победа)
+// =========================================================
+const STAGE_W = 1080, STAGE_H = 2400;
+let stageScale = 1;
+const stageEl = document.getElementById('stage');
+function resizeStage() {
+  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  stageEl.style.transform = `scale(${stageScale})`;
+}
+window.addEventListener('resize', resizeStage);
+resizeStage();
+
+let audioCtx = null, sfxEnabled = gameState.settings.sfxEnabled !== false;
+function ensureAudio() {
+  if (!sfxEnabled) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playStoneClack(pitch = 165) {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch, t); osc.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.12);
+  } catch (_) {}
+}
+function playBlueChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [330, 293.66].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.11, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.36);
+    });
+  } catch (_) {}
+}
+function playCrackSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufSize = ctx.sampleRate * 0.25;
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(950, now);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.45, now);
+    noise.connect(filter); filter.connect(ng); ng.connect(ctx.destination); noise.start(now);
+
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.24);
+  } catch (_) {}
+}
+function playWinTriumph() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.10, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 1.55);
+    });
+  } catch (_) {}
+}
+
+// =========================================================
+// 2. СОСТОЯНИЕ ИГРЫ: СЛОТЫ, КАМНИ И ФИЗИКА ПАДЕНИЯ КАК У НОЯ
+// =========================================================
+const slots = [
+  { id: 'slot2', el: document.getElementById('slot2'), x: 242, y: 1573, w: 189, h: 190, accept: 'stone2', stoneId: null }, // Под glif2 (Небо) -> stone2 (Вода)
+  { id: 'slot4', el: document.getElementById('slot4'), x: 641, y: 1573, w: 189, h: 190, accept: 'stone1', stoneId: null }  // Под glif1 (Ветер) -> stone1 (Волна)
+];
+const stones = [
+  { id: 'stone2', el: document.getElementById('stone2'), w: 161, h: 163, homeX: 256, homeY: 1864, slotId: null, locked: false, destroyed: false, extra: false, name: 'Вода' },
+  { id: 'stone3', el: document.getElementById('stone3'), w: 161, h: 163, homeX: 459, homeY: 1864, slotId: null, locked: false, destroyed: false, extra: true,  name: 'Ворон' },
+  { id: 'stone1', el: document.getElementById('stone1'), w: 160, h: 162, homeX: 656, homeY: 1865, slotId: null, locked: false, destroyed: false, extra: false, name: 'Волна' }
+];
+
+let fallingStones = [];
+let activeSparks = [];
+let isWon = false;
+let tutEnabled = gameState.settings.tutorialEnabled !== false;
+
+const btnCheck = document.getElementById('btn-check');
+const tutBanner = document.getElementById('tutorial-banner');
+const tutIcon = document.getElementById('tut-icon');
+const tutText = document.getElementById('tut-text');
+const victoryCard = document.getElementById('victory-card');
+
+function getStone(id) { return stones.find(s => s.id === id); }
+function getSlot(id)  { return slots.find(s => s.id === id); }
+
+function moveStoneToSlot(stone, slot) {
+  if (stone.locked || stone.destroyed || isWon) return;
+  const prevSlotId = stone.slotId;
+  if (slot.stoneId && slot.stoneId !== stone.id) {
+    const other = getStone(slot.stoneId);
+    if (other.locked) return;
+    if (prevSlotId) {
+      const oldSlot = getSlot(prevSlotId);
+      oldSlot.stoneId = other.id; other.slotId = oldSlot.id;
+      placeStoneVisuallyInSlot(other, oldSlot);
+    } else {
+      other.slotId = null; returnStoneHomeVisually(other);
+    }
+  } else if (prevSlotId) getSlot(prevSlotId).stoneId = null;
+
+  slot.stoneId = stone.id; stone.slotId = slot.id;
+  placeStoneVisuallyInSlot(stone, slot);
+  clearStoneStates(); playStoneClack(185); updateUIState();
+}
+
+function returnStoneHome(stone) {
+  if (stone.locked || stone.destroyed || isWon) return;
+  if (stone.slotId) { getSlot(stone.slotId).stoneId = null; stone.slotId = null; }
+  returnStoneHomeVisually(stone);
+  clearStoneStates(); playStoneClack(135); updateUIState();
+}
+
+function placeStoneVisuallyInSlot(stone, slot) {
+  stone.el.style.left = (slot.x + (slot.w - stone.w) / 2) + 'px';
+  stone.el.style.top  = (slot.y + (slot.h - stone.h) / 2) + 'px';
+}
+function returnStoneHomeVisually(stone) {
+  stone.el.style.left = stone.homeX + 'px';
+  stone.el.style.top  = stone.homeY + 'px';
+}
+function clearStoneStates() {
+  stones.forEach(s => { if (!s.locked) s.el.classList.remove('state-blue', 'state-gold'); });
+}
+
+// Раскол через crack.png + тряска + падение вниз с гравитацией ТОЧНО КАК У НОЯ!
+function shatterAndDropStone(stone) {
+  if (stone.destroyed) return;
+  if (stone.slotId) {
+    getSlot(stone.slotId).stoneId = null;
+    stone.slotId = null;
+  }
+  stone.destroyed = true;
+  stone.el.classList.remove('state-blue', 'state-gold');
+  stone.el.classList.add('cracking');
+  playCrackSound();
+
+  setTimeout(() => {
+    stone.el.classList.remove('cracking');
+    stone.el.classList.add('falling');
+    fallingStones.push({
+      el: stone.el,
+      x: parseFloat(stone.el.style.left),
+      y: parseFloat(stone.el.style.top),
+      vx: (Math.random() - 0.5) * 9,
+      vy: -7.5,
+      rot: 0,
+      vRot: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 6),
+      scale: 1.05
+    });
+  }, 460);
+}
+
+// =========================================================
+// 3. ОБУЧЕНИЕ ДНЯ 2 (СИНЕЕ + ТРЕЩИНА)
+// =========================================================
+function setTutorial(show, icon, html) {
+  if (!tutEnabled && !isWon) { tutBanner.classList.remove('show'); return; }
+  if (show) { tutIcon.textContent = icon; tutText.innerHTML = html; tutBanner.classList.add('show'); }
+  else tutBanner.classList.remove('show');
+}
+
+function updateUIState(customMsg = null) {
+  const filledCount = slots.filter(s => s.stoneId !== null).length;
+  const allFilled = filledCount === slots.length;
+
+  btnCheck.classList.toggle('ready', allFilled && !isWon);
+  btnCheck.classList.toggle('tut-pulse', allFilled && !isWon);
+
+  slots.forEach(sl => sl.el.classList.remove('tut-target'));
+  if (isWon) return;
+
+  if (customMsg) {
+    setTutorial(true, customMsg.icon, customMsg.html);
+    return;
+  }
+
+  if (stones.some(s => !s.destroyed && s.el.classList.contains('state-blue'))) {
+    setTutorial(true, '🔵', '<span class="blue-word">Синее свечение:</span> оба камня из этого дня, но стоят <b>не под своими знаками</b>! Поменяй их местами.');
+    return;
+  }
+
+  if (filledCount < slots.length) {
+    slots.filter(sl => !sl.stoneId).forEach(sl => sl.el.classList.add('tut-target'));
+    setTutorial(true, '📜', '<b>День 2:</b> Камней <b>3</b>, а ячеек <b>2</b> — один камень <b>лишний</b>! Прочитай Ключ и поставь 2 верных камня.');
+  } else {
+    setTutorial(true, '✦', 'Оба камня в пазах! Нажми <b>«ПРОВЕРИТЬ»</b>, чтобы узнать результат.');
+  }
+}
+
+btnCheck.addEventListener('click', () => {
+  if (isWon) return;
+  if (slots.filter(s => s.stoneId !== null).length < slots.length) {
+    playStoneClack(105); showToast('Поставь 2 камня в ячейки!'); return;
+  }
+
+  let correctCount = 0, hasBlue = false, hasCracked = false;
+  slots.forEach(slot => {
+    const st = getStone(slot.stoneId);
+    if (!st) return;
+    if (st.extra) {
+      hasCracked = true;
+      shatterAndDropStone(st);
+    } else if (st.id === slot.accept) {
+      st.locked = true;
+      st.el.classList.remove('state-blue');
+      st.el.classList.add('state-gold');
+      correctCount++;
+    } else {
+      hasBlue = true;
+      st.el.classList.remove('state-gold');
+      st.el.classList.add('state-blue');
+    }
+  });
+
+  if (correctCount === 2) {
+    triggerVictory();
+  } else if (hasCracked && hasBlue) {
+    updateUIState({ icon: '💥', html: '<span class="red-word">Трещина!</span> <b>Ворон</b> лишний — он раскололся и упал! А <span class="blue-word">синий камень</span> нужно переставить.' });
+  } else if (hasCracked) {
+    updateUIState({ icon: '💥', html: '<span class="red-word">Трещина!</span> <b>Ворон</b> — лишний камень (птиц ещё нет!) — он раскололся и упал вниз!' });
+  } else if (hasBlue) {
+    playBlueChime();
+    updateUIState();
+  }
+});
+
+// =========================================================
+// 4. ПЕРЕТАСКИВАНИЕ И КЛИК ПО КАМНЯМ
+// =========================================================
+stones.forEach(stone => {
+  let startPX = 0, startPY = 0, startLeft = 0, startTop = 0, isDown = false, hasMoved = false;
+  stone.el.addEventListener('pointerdown', (e) => {
+    if (stone.locked || stone.destroyed || isWon) return;
+    ensureAudio(); isDown = true; hasMoved = false;
+    stone.el.setPointerCapture(e.pointerId);
+    startPX = e.clientX; startPY = e.clientY;
+    startLeft = parseFloat(stone.el.style.left); startTop = parseFloat(stone.el.style.top);
+    stone.el.classList.remove('state-blue', 'state-gold');
+  });
+  stone.el.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const dx = (e.clientX - startPX) / stageScale, dy = (e.clientY - startPY) / stageScale;
+    if (!hasMoved && Math.hypot(e.clientX - startPX, e.clientY - startPY) > 8) hasMoved = true;
+    if (hasMoved) {
+      stone.el.classList.add('dragging');
+      stone.el.classList.remove('stone-pressed');
+      const nx = Math.max(0, Math.min(STAGE_W - stone.w, startLeft + dx));
+      const ny = Math.max(0, Math.min(STAGE_H - stone.h, startTop + dy));
+      stone.el.style.left = nx + 'px'; stone.el.style.top = ny + 'px';
+      const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+      slots.forEach(sl => sl.el.classList.toggle('drag-over', cx >= sl.x - 45 && cx <= sl.x + sl.w + 45 && cy >= sl.y - 45 && cy <= sl.y + sl.h + 45));
+    }
+  });
+  const finishDrag = (e) => {
+    if (!isDown) return;
+    isDown = false; stone.el.classList.remove('dragging');
+    slots.forEach(sl => sl.el.classList.remove('drag-over'));
+    if (e.type === 'pointercancel') {
+      if (stone.slotId) placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+      else returnStoneHomeVisually(stone);
+      updateUIState(); return;
+    }
+    if (!hasMoved) {
+      if (stone.slotId) returnStoneHome(stone);
+      else { const emptySlot = slots.find(sl => !sl.stoneId); if (emptySlot) moveStoneToSlot(stone, emptySlot); }
+      showToast('Камень: ' + stone.name); return;
+    }
+    const nx = parseFloat(stone.el.style.left), ny = parseFloat(stone.el.style.top);
+    const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+    let bestSlot = null, bestDist = 180;
+    slots.forEach(sl => {
+      const dist = Math.hypot(cx - (sl.x + sl.w / 2), cy - (sl.y + sl.h / 2));
+      if (dist < bestDist) { bestDist = dist; bestSlot = sl; }
+    });
+    if (bestSlot) moveStoneToSlot(stone, bestSlot); else returnStoneHome(stone);
+  };
+  stone.el.addEventListener('pointerup', finishDrag);
+  stone.el.addEventListener('pointercancel', finishDrag);
+});
+
+// =========================================================
+// 5. ПОБЕДА: РАСКОЛ ЛИШНЕГО + ИСКРЫ НАГРАДЫ + НАЕЗД КАМЕРЫ + ОБЛАКА И ЖИВЫЕ ВОЛНЫ
+// =========================================================
+const cameraWorld = document.getElementById('camera-world');
+const backLight = document.getElementById('backwayer');
+const backDark  = document.getElementById('backwayer-dark');
+const skyRaysCanvas = document.getElementById('sky-rays-canvas');
+const srCtx = skyRaysCanvas.getContext('2d');
+const dustCanvas = document.getElementById('dust-canvas');
+const dCtx = dustCanvas.getContext('2d');
+const fxCanvas = document.getElementById('fx-sparks');
+const fxCtx = fxCanvas.getContext('2d');
+
+const cloudLayers = [
+  { el: document.getElementById('clouds_tback'), sx: 0,    sy: -380, delay: 0.05, ax: 0, ay: 3,   fx: 0.45, ph: 0.2, fullW: true },
+  { el: document.getElementById('clouds_midle'), sx: 0,    sy: -420, delay: 0.09, ax: 0, ay: 3.5, fx: 0.52, ph: 1.1, fullW: true },
+  { el: document.getElementById('clouds_top'),   sx: 0,    sy: -320, delay: 0.13, ax: 0, ay: 2.5, fx: 0.40, ph: 2.0, fullW: true },
+  { el: document.getElementById('cloud1'),       sx: -420, sy: -110, delay: 0.16, ax: 6, ay: 3,   fx: 0.55, ph: 0.8, fullW: false },
+  { el: document.getElementById('cloud2'),       sx: 450,  sy: -180, delay: 0.18, ax: 5, ay: 2.5, fx: 0.48, ph: 2.5, fullW: false },
+  { el: document.getElementById('cloud3'),       sx: 380,  sy: -90,  delay: 0.21, ax: 7, ay: 3,   fx: 0.60, ph: 3.4, fullW: false },
+  { el: document.getElementById('cloud4'),       sx: -360, sy: -80,  delay: 0.23, ax: 8, ay: 2.5, fx: 0.65, ph: 1.9, fullW: false },
+  { el: document.getElementById('cloud5'),       sx: 360,  sy: -80,  delay: 0.25, ax: 8, ay: 2.5, fx: 0.62, ph: 4.1, fullW: false }
+];
+
+// Все 10 слоёв воды с параметрами живой волновой качки (как в noah_editor!)
+const waveLayers = [
+  { el: document.getElementById('waves_background'),  sx: 0,    sy: 580, delay: 0.06, ax: 5,  ay: 2.5, rot: 0.25, fx: 0.72, fy: 1.00, ph: 0.0, fullW: true },
+  { el: document.getElementById('wawes_back'),        sx: 0,    sy: 520, delay: 0.10, ax: 7,  ay: 2.8, rot: 0.35, fx: 0.85, fy: 1.15, ph: 0.9, fullW: true },
+  { el: document.getElementById('wave_litlback'),     sx: 260,  sy: 440, delay: 0.13, ax: 9,  ay: 3.2, rot: 0.45, fx: 0.95, fy: 1.25, ph: 2.1, fullW: false },
+  { el: document.getElementById('wave_litleback2'),   sx: -260, sy: 440, delay: 0.15, ax: 9,  ay: 3.2, rot: 0.45, fx: 0.92, fy: 1.20, ph: 3.2, fullW: false },
+  { el: document.getElementById('waves_bacj_midle'),  sx: 0,    sy: 520, delay: 0.17, ax: 9,  ay: 3.5, rot: 0.45, fx: 1.02, fy: 1.12, ph: 1.7, fullW: true },
+  { el: document.getElementById('wawes_back_midle2'), sx: 0,    sy: 540, delay: 0.20, ax: 10, ay: 3.8, rot: 0.50, fx: 0.90, fy: 1.30, ph: 4.0, fullW: true },
+  { el: document.getElementById('wawves_midle'),      sx: 0,    sy: 560, delay: 0.23, ax: 11, ay: 4.0, rot: 0.55, fx: 1.10, fy: 1.18, ph: 2.6, fullW: true },
+  { el: document.getElementById('waves_front'),       sx: 0,    sy: 580, delay: 0.26, ax: 12, ay: 4.4, rot: 0.60, fx: 1.05, fy: 1.28, ph: 5.1, fullW: true },
+  { el: document.getElementById('waves_front2'),      sx: 280,  sy: 560, delay: 0.29, ax: 12, ay: 4.2, rot: 0.55, fx: 0.96, fy: 1.32, ph: 0.5, fullW: false },
+  { el: document.getElementById('waves_front_first'), sx: -280, sy: 560, delay: 0.31, ax: 13, ay: 4.6, rot: 0.65, fx: 1.14, fy: 1.22, ph: 3.7, fullW: false }
+];
+
+const motes = Array.from({ length: 44 }, () => ({
+  x: Math.random() * 1080, y: Math.random() * 1000,
+  r: 2 + Math.random() * 4.5, vy: -0.25 - Math.random() * 0.5,
+  vx: (Math.random() - 0.5) * 0.35, phase: Math.random() * Math.PI * 2
+}));
+
+let revealActive = false;
+let revealStartTime = 0;
+
+function launchGuideSparks(x0, y0, x1, y1, count = 14, onArrive = null) {
+  let done = false;
+  for (let i = 0; i < count; i++) {
+    activeSparks.push({
+      mode: 'guide', t: -i * 0.038, dur: 0.78 + Math.random() * 0.16,
+      x0: x0 + (Math.random() - 0.5) * 110, y0: y0 + (Math.random() - 0.5) * 50,
+      cx: (x0 + x1) / 2 + (Math.random() - 0.5) * 260, cy: Math.min(y0, y1) - 180 + (Math.random() - 0.5) * 140,
+      x1: x1 + (Math.random() - 0.5) * 28, y1: y1 + (Math.random() - 0.5) * 28,
+      r: 5 + Math.random() * 6.5,
+      onDone: (!done && i === count - 1) ? () => {
+        done = true;
+        for (let b = 0; b < 18; b++) {
+          const a = Math.random() * Math.PI * 2, spd = 1.8 + Math.random() * 5.0;
+          activeSparks.push({ mode: 'burst', x: x1, y: y1, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.0, life: 1.0, r: 3.5 + Math.random() * 5.0 });
+        }
+        if (onArrive) onArrive();
+      } : null
+    });
+  }
+}
+
+function triggerVictory() {
+  isWon = true;
+  btnCheck.classList.remove('ready', 'tut-pulse');
+  playWinTriumph();
+
+  // Сохранение Дня 2
+  if (!gameState.completedDays) gameState.completedDays = [];
+  if (!gameState.completedDays.includes(2)) gameState.completedDays.push(2);
+  writeLocalState();
+  sendBridge({ type: 'GAME_COMPLETE_PUZZLE_DAY', day: 2 });
+
+  // Если Ворон (лишний) ещё в лотке — ломаем его с crack.png и роняем вниз
+  const raven = getStone('stone3');
+  if (raven && !raven.destroyed) {
+    setTutorial(true, '✨', '<b>Золотое свечение!</b> Лишний Ворон раскололся, а Небо и Воды разделяются!', false);
+    setTimeout(() => shatterAndDropStone(raven), 240);
+  } else {
+    setTutorial(true, '✨', '<b>Золотое свечение!</b> Небо отделено от Вод!', false);
+  }
+
+  // Искры награды в кнопку Музыки (разблокировка!) и в Небо
+  setTimeout(() => {
+    if (!isWon) return;
+    launchGuideSparks(540, 1650, 861, 112, 12, () => {
+      updateMusicBtnState();
+      showToast('♪ Открыта Мелодия Дня 2!');
+    });
+    launchGuideSparks(540, 1650, 540, 320, 14, null);
+  }, 380);
+
+  // Прячем UI, наезжаем камерой и запускаем проявление неба, облаков и живых волн
+  setTimeout(() => {
+    if (!isWon) return;
+    stageEl.classList.add('ui-hidden');
+    cameraWorld.classList.add('zoom-sky');
+    revealActive = true;
+    revealStartTime = performance.now();
+  }, 1050);
+
+  // Появляется карточка со стихом Бытие 1:7-8
+  setTimeout(() => {
+    if (isWon) victoryCard.classList.add('show');
+  }, 3200);
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+let lastTime = performance.now();
+
+function renderLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const sec = now * 0.001;
+
+  // 1. Физика падения расколотого камня (как в noah_editor!)
+  for (let i = fallingStones.length - 1; i >= 0; i--) {
+    const f = fallingStones[i];
+    f.vy += 1.85; f.x += f.vx; f.y += f.vy; f.rot += f.vRot;
+    f.scale = Math.max(0.75, f.scale - 0.004);
+    f.el.style.left = f.x + 'px';
+    f.el.style.top  = f.y + 'px';
+    f.el.style.transform = `rotate(${f.rot}deg) scale(${f.scale})`;
+    if (f.y > 2650) { f.el.style.display = 'none'; fallingStones.splice(i, 1); }
+  }
+
+  // 2. Появление Неба, Облаков и Живых колышущихся Волн после разгадки
+  srCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  dCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  if (revealActive) {
+    const t = Math.max(0, (now - revealStartTime) / 1000);
+
+    // Плавная замена тёмного backwayer_dark на светлое небо backwayer
+    const bgP = easeOutCubic(clamp01(t / 1.05));
+    backLight.style.opacity = bgP.toFixed(3);
+    backLight.style.transformOrigin = '50% 36%';
+    backLight.style.transform = `scale(${(0.94 + 0.06 * bgP).toFixed(4)})`;
+    backLight.style.filter = `blur(${((1 - bgP) * 5).toFixed(2)}px)`;
+    backDark.style.opacity  = (1 - bgP).toFixed(3);
+
+    // Вылет облаков и мягкое дыхание
+    cloudLayers.forEach(cl => {
+      const p = easeOutCubic(clamp01((t - cl.delay) / 0.72));
+      const inv = 1 - p;
+      const idleFade = clamp01((t - cl.delay - 0.55) / 0.8);
+      const bx = cl.ax * Math.sin(sec * cl.fx + cl.ph) * idleFade;
+      const by = cl.ay * Math.cos(sec * (cl.fx * 1.2) + cl.ph) * idleFade;
+      const sc = (cl.fullW ? 1.03 : 1.0) * (0.84 + 0.16 * p);
+      cl.el.style.transformOrigin = '50% 70%';
+      cl.el.style.opacity = p.toFixed(3);
+      cl.el.style.filter = `blur(${(inv * 4).toFixed(2)}px)`;
+      cl.el.style.transform = `translate3d(${(cl.sx * inv * 0.12 + bx).toFixed(2)}px, ${(-24 * inv + by).toFixed(2)}px, 0) scale(${sc})`;
+    });
+
+    // Вылет волн и непрерывная плавная качка как у Ноя!
+    waveLayers.forEach(w => {
+      const p = easeOutCubic(clamp01((t - w.delay) / 0.78));
+      const inv = 1 - p;
+      const motionFade = clamp01((t - w.delay - 0.45) / 0.75);
+      const wx = (Math.sin(sec * w.fx + w.ph) + 0.35 * Math.sin(sec * w.fx * 1.7 + w.ph)) * w.ax * motionFade;
+      const wy = Math.sin(sec * w.fy + w.ph * 1.3) * w.ay * motionFade;
+      const wrot = Math.sin(sec * w.fx * 0.8 + w.ph) * w.rot * motionFade;
+      const sc = (w.fullW ? 1.035 : 1.0) * (0.72 + 0.28 * p);
+      w.el.style.transformOrigin = '50% 0%';
+      w.el.style.opacity = p.toFixed(3);
+      w.el.style.filter = `blur(${(inv * 3).toFixed(2)}px)`;
+      w.el.style.transform = `translate3d(${(w.sx * inv * 0.06 + wx).toFixed(2)}px, ${(-32 * inv + wy).toFixed(2)}px, 0) rotate(${wrot.toFixed(3)}deg) scale(${sc})`;
+    });
+
+    // Небесные лучи света и сияние горизонта
+    const rayAlpha = clamp01((t - 0.2) / 1.0) * (0.85 + 0.15 * Math.sin(sec * 1.5));
+    const SKY_X = 540, SKY_Y = 230;
+    const aura = srCtx.createRadialGradient(SKY_X, SKY_Y, 15, SKY_X, SKY_Y, 460);
+    aura.addColorStop(0, `rgba(255, 244, 195, ${0.42 * rayAlpha})`);
+    aura.addColorStop(0.5, `rgba(145, 215, 255, ${0.18 * rayAlpha})`);
+    aura.addColorStop(1, 'rgba(100, 180, 255, 0)');
+    srCtx.fillStyle = aura; srCtx.beginPath(); srCtx.arc(SKY_X, SKY_Y, 460, 0, Math.PI * 2); srCtx.fill();
+
+    srCtx.save();
+    srCtx.translate(SKY_X, SKY_Y);
+    srCtx.rotate(sec * 0.06);
+    for (let i = 0; i < 12; i++) {
+      srCtx.rotate((Math.PI * 2) / 12);
+      const grad = srCtx.createLinearGradient(0, 0, 520, 0);
+      grad.addColorStop(0, `rgba(255, 240, 185, ${0.24 * rayAlpha})`);
+      grad.addColorStop(0.55, `rgba(170, 225, 255, ${0.09 * rayAlpha})`);
+      grad.addColorStop(1, 'rgba(130, 200, 255, 0)');
+      srCtx.fillStyle = grad;
+      srCtx.beginPath(); srCtx.moveTo(0, -10); srCtx.lineTo(520, -56); srCtx.lineTo(520, 56); srCtx.lineTo(0, 10); srCtx.closePath(); srCtx.fill();
+    }
+    srCtx.restore();
+
+    // Золотые пылинки в открывшемся небе
+    const dustFade = clamp01((t - 0.5) / 1.2);
+    motes.forEach(m => {
+      m.x += m.vx + Math.sin(sec * 1.4 + m.phase) * 0.25; m.y += m.vy;
+      if (m.y < -20) { m.y = 950; m.x = Math.random() * 1080; }
+      const a = (0.24 + 0.48 * Math.sin(sec * 2.2 + m.phase)) * dustFade;
+      const g = dCtx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.5);
+      g.addColorStop(0, `rgba(255, 242, 185, ${Math.max(0, a)})`);
+      g.addColorStop(1, 'rgba(190, 225, 255, 0)');
+      dCtx.fillStyle = g; dCtx.beginPath(); dCtx.arc(m.x, m.y, m.r * 2.5, 0, Math.PI * 2); dCtx.fill();
+    });
+  }
+
+  // 3. Искры награды и внимания (#fx-sparks — как у Ноя)
+  fxCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  for (let i = activeSparks.length - 1; i >= 0; i--) {
+    const sp = activeSparks[i];
+    if (sp.mode === 'guide') {
+      sp.t += dt / sp.dur;
+      if (sp.t < 0) continue;
+      if (sp.t >= 1) {
+        const cb = sp.onDone;
+        activeSparks.splice(i, 1);
+        if (cb) cb();
+        continue;
+      }
+      const u = 1 - sp.t;
+      const px = u*u*sp.x0 + 2*u*sp.t*sp.cx + sp.t*sp.t*sp.x1;
+      const py = u*u*sp.y0 + 2*u*sp.t*sp.cy + sp.t*sp.t*sp.y1;
+      const al = Math.sin(sp.t * Math.PI);
+      const g = fxCtx.createRadialGradient(px, py, 0, px, py, sp.r * 3);
+      g.addColorStop(0, `rgba(255, 248, 210, ${al})`);
+      g.addColorStop(0.4, `rgba(255, 195, 85, ${al * 0.7})`);
+      g.addColorStop(1, 'rgba(255, 170, 50, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(px, py, sp.r * 3, 0, Math.PI * 2); fxCtx.fill();
+    } else {
+      sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.12; sp.life -= dt * 1.1;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r * 2.5);
+      g.addColorStop(0, `rgba(255, 250, 220, ${sp.life})`);
+      g.addColorStop(1, 'rgba(255, 185, 70, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, sp.r * 2.5, 0, Math.PI * 2); fxCtx.fill();
+    }
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+// =========================================================
+// 6. СБРОС, КНОПКИ, МОДАЛКИ И НАСТРОЙКИ
+// =========================================================
+function resetLevel() {
+  isWon = false;
+  revealActive = false;
+  fallingStones = [];
+  cameraWorld.classList.remove('zoom-sky');
+  backLight.style.opacity = '0'; backLight.style.transform = ''; backLight.style.filter = '';
+  backDark.style.opacity  = '1';
+  cloudLayers.forEach(cl => { cl.el.style.opacity = '0'; cl.el.style.transform = 'none'; });
+  waveLayers.forEach(w => { w.el.style.opacity = '0'; w.el.style.transform = 'none'; });
+
+  victoryCard.classList.remove('show');
+  stageEl.classList.remove('ui-hidden');
+  document.getElementById('btn-return-victory').classList.remove('show');
+
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    st.locked = false;
+    st.destroyed = false;
+    st.slotId = null;
+    st.el.style.display = '';
+    st.el.style.transform = '';
+    st.el.classList.remove('state-blue', 'state-gold', 'cracking', 'falling');
+    returnStoneHomeVisually(st);
+  });
+  updateMusicBtnState();
+  updateUIState();
+}
+
+document.getElementById('btn-reload').addEventListener('click', () => {
+  if (isWon) return;
+  playStoneClack(120);
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    if (st.destroyed) return;
+    if (!st.locked) { st.slotId = null; st.el.classList.remove('state-blue'); returnStoneHomeVisually(st); }
+    else getSlot(st.slotId).stoneId = st.id;
+  });
+  updateUIState();
+});
+
+function toggleWatchMode() {
+  const showCard = !victoryCard.classList.contains('show');
+  victoryCard.classList.toggle('show', showCard);
+  document.getElementById('btn-return-victory').classList.toggle('show', !showCard);
+}
+
+document.querySelectorAll('.glif-btn').forEach(g => {
+  g.addEventListener('click', () => { playStoneClack(210); showToast(g.dataset.title); });
+});
+document.getElementById('btn-book').addEventListener('click', () => { playStoneClack(180); document.getElementById('modal-book').classList.add('open'); });
+document.getElementById('btn-settings').addEventListener('click', () => { playStoneClack(160); applySyncedSettings(); document.getElementById('modal-settings').classList.add('open'); });
+document.getElementById('btn-back').addEventListener('click', () => { playStoneClack(140); goToEarth(false); });
+document.getElementById('btn-music').addEventListener('click', openMusicFromTopBtn);
+
+function pushSettingPatch(patch) {
+  gameState.settings = { ...gameState.settings, ...patch };
+  writeLocalState();
+  sendBridge({ type: 'GAME_UPDATE_SETTINGS', patch });
+}
+
+document.getElementById('set-sfx').addEventListener('change', e => { sfxEnabled = e.target.checked; pushSettingPatch({ sfxEnabled }); });
+document.getElementById('set-tut').addEventListener('change', e => { tutEnabled = e.target.checked; pushSettingPatch({ tutorialEnabled: tutEnabled }); updateUIState(); });
+document.getElementById('set-music-bonus').addEventListener('change', e => { pushSettingPatch({ autoBonusMelody: e.target.checked }); });
+function onMusicVolumeInput(e) {
+  const pct = Number(e.target.value), v = Math.max(0, Math.min(1, pct / 100));
+  document.getElementById('val-music-volume').textContent = pct + '%';
+  pushSettingPatch({ musicVolume: v });
+  window.dispatchEvent(new CustomEvent('bible:bgmusicvolume', { detail: { volume: v } }));
+}
+document.getElementById('set-music-volume').addEventListener('input', onMusicVolumeInput);
+document.getElementById('set-music-volume').addEventListener('change', onMusicVolumeInput);
+
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+applySyncedSettings();
+if (isEmbedded) sendBridge({ type: 'SCENE_READY', scene: 'day2' });
+requestAnimationFrame(renderLoop);
+</script>
+<link rel="stylesheet" href="../../tutorial-focus.css">
+<script src="../../tutorial-focus.js"></script>
+</body>
+</html>
