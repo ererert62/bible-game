@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Да будет Свет — День 4 (Светила Небесные)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script src="../../earth/textures.js" onerror="window.__noTexturesJs=true"></script>
+  <script src="../../bg_music.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+      font-variant-numeric: lining-nums;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: #040811;
+      overflow: hidden;
+      font-family: 'Lora', Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: #050a14;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.95);
+      flex-shrink: 0;
+    }
+
+    /* Мир диорамы с наездом камеры при победе */
+    #camera-world {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 2400px;
+      transform-origin: 540px 340px;
+      transition: transform 1.6s cubic-bezier(0.25, 0.85, 0.25, 1);
+      will-change: transform;
+      pointer-events: none;
+    }
+    #camera-world.zoom-cosmos {
+      transform: scale(1.24);
+    }
+
+    .world-layer {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, opacity, filter;
+    }
+
+    #sky-bg {
+      filter: brightness(0.72);
+      transition: filter 1.5s ease;
+    }
+
+    /* 3D Земля из главного меню (в z:6 вместо earth.png) */
+    #earth-wrap {
+      position: absolute;
+      left: 30px;
+      top: 378px;
+      width: 1020px;
+      height: 1020px;
+      z-index: 6;
+      pointer-events: none;
+      will-change: transform;
+    }
+    #earth-gl {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #earth-gl:active { cursor: grabbing; }
+    #earth-fallback {
+      position: absolute;
+      left: 70px; top: 455px; width: 939px; height: 866px;
+      z-index: 6; display: none; pointer-events: none;
+    }
+
+    /* Звёзды, Солнце и Луна скрыты до победы */
+    .star-sprite, #sun-layer, #moon-layer {
+      opacity: 0;
+    }
+
+    #cosmos-rays-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    #cosmos-dust-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    #frame-4 {
+      position: absolute;
+      left: 0; top: 0; width: 1080px; height: 2400px;
+      z-index: 13;
+      pointer-events: none;
+    }
+
+    #fx-sparks {
+      position: absolute;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+    }
+
+    /* Интерфейс */
+    .ui-element { position: absolute; transition: opacity 0.65s ease, transform 0.65s ease; }
+    #stage.ui-hidden .ui-element { opacity: 0 !important; pointer-events: none !important; transform: translateY(35px); }
+
+    .icon-btn { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.65s ease; }
+    .icon-btn:hover { filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 210, 120, 0.45)); }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn img { width: 100%; height: 100%; display: block; }
+
+    /* Музыка с замком до победы */
+    #btn-music {
+      left: 773px; top: 23px; width: 176px; height: 177px; z-index: 27;
+    }
+    #btn-music.locked { cursor: not-allowed; }
+    #btn-music.locked img { filter: grayscale(0.65) brightness(0.68); opacity: 0.72; }
+    #btn-music.locked:hover { filter: none; }
+    #btn-music.locked:active { transform: scale(0.97); }
+    .music-lock-badge {
+      position: absolute; right: 16px; bottom: 22px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #142138; border: 3px solid #d4a65a;
+      display: none; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+    #btn-music.locked .music-lock-badge { display: flex; }
+
+    /* Заголовок уровня */
+    #title-wrap {
+      left: 271px; top: 37px; width: 502px; height: 121px; z-index: 23;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    #title-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #title-text {
+      position: relative; z-index: 1; color: #f4ead5;
+      font-size: 30px; font-weight: 700; letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      margin-top: -4px;
+    }
+
+    /* Свиток Ключей */
+    #key-box {
+      left: 3px; top: 923px; width: 1061px; height: 478px; z-index: 22;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 46px 134px 74px 126px; pointer-events: none;
+    }
+    #key-box img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    #key-content { position: relative; z-index: 1; text-align: center; }
+    #key-label { font-size: 34px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase; color: #6b3b1e; margin-bottom: 10px; }
+    #key-verse { font-size: 39px; line-height: 1.28; font-weight: 700; color: #182233; }
+
+    /* Доска и лоток сдвинуты вверх по новому scene.json */
+    #desk-bg    { left: 18px; top: 1344px; width: 1031px; height: 425px; z-index: 14; pointer-events: none; }
+    #stone-tray { left: 18px; top: 1787px; width: 1031px; height: 244px; z-index: 19; pointer-events: none; }
+
+    /* Единая картинка глифов + 4 зоны нажатия */
+    #glifs-img { left: 148px; top: 1401px; width: 749px; height: 131px; z-index: 34; pointer-events: none; }
+    .glif-hit {
+      position: absolute; top: 1397px; height: 138px; z-index: 35; cursor: pointer;
+      border-radius: 16px; transition: background 0.2s ease;
+    }
+    .glif-hit:hover { background: rgba(255, 215, 130, 0.14); }
+
+    .slot {
+      position: absolute; width: 189px; height: 190px; border-radius: 22px;
+      transition: box-shadow 0.22s ease, transform 0.22s ease, opacity 0.65s ease;
+    }
+    .slot img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .slot.drag-over { box-shadow: 0 0 0 6px rgba(255, 212, 115, 0.9), 0 0 36px rgba(255, 196, 80, 0.85); transform: scale(1.04); }
+    .slot.tut-target { animation: slotPulse 1.3s ease-in-out infinite; }
+    @keyframes slotPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 214, 120, 0.35), 0 0 16px rgba(255, 195, 90, 0.25); }
+      50%      { box-shadow: 0 0 0 7px rgba(255, 224, 145, 0.95), 0 0 36px rgba(255, 200, 90, 0.75); }
+    }
+
+    /* Камни */
+    .stone {
+      position: absolute; cursor: grab; touch-action: none; border-radius: 22px;
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.22s ease, filter 0.28s ease, box-shadow 0.28s ease, opacity 0.65s ease;
+      will-change: left, top, transform;
+    }
+    .stone img.stone-face {
+      width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 20px;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+    }
+    .stone img.stone-crack {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; border-radius: 16px; pointer-events: none; z-index: 5;
+      opacity: 0; mix-blend-mode: multiply; filter: contrast(1.45);
+      transition: opacity 0.06s ease;
+    }
+    .stone.cracking img.stone-crack,
+    .stone.falling img.stone-crack { opacity: 0.96; }
+
+    .stone.dragging {
+      cursor: grabbing; z-index: 65 !important; transition: none !important; transform: scale(1.13);
+    }
+    .stone.dragging img.stone-face { filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.78)); }
+
+    .stone.state-blue {
+      box-shadow: 0 0 0 6px #58b8ff, 0 0 36px 10px rgba(68, 172, 255, 0.85);
+      animation: bluePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes bluePulse {
+      0%, 100% { box-shadow: 0 0 0 5px #58b8ff, 0 0 26px 6px rgba(68, 172, 255, 0.75); }
+      50%      { box-shadow: 0 0 0 8px #9ad6ff, 0 0 44px 14px rgba(88, 188, 255, 1); }
+    }
+
+    .stone.state-gold {
+      cursor: default;
+      box-shadow: 0 0 0 6px #ffd466, 0 0 40px 12px rgba(255, 198, 70, 0.95);
+      animation: goldLock 0.55s ease forwards;
+    }
+    @keyframes goldLock { 0% { transform: scale(1.1); } 55% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+    .stone.cracking {
+      z-index: 900 !important; transition: none !important;
+      animation: crackJitter 0.45s linear infinite;
+      filter: brightness(0.78) drop-shadow(0 0 16px rgba(255, 70, 50, 0.75));
+    }
+    @keyframes crackJitter {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+      15%  { transform: translate(-11px, 6px) rotate(-6deg) scale(1.08); }
+      30%  { transform: translate(12px, -7px) rotate(5deg) scale(1.05); }
+      45%  { transform: translate(-9px, -5px) rotate(-4deg) scale(1.07); }
+      60%  { transform: translate(10px, 8px) rotate(6deg) scale(1.04); }
+      75%  { transform: translate(-7px, 4px) rotate(-5deg) scale(1.06); }
+      90%  { transform: translate(8px, -4px) rotate(4deg) scale(1.05); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1.06); }
+    }
+    .stone.falling {
+      z-index: 910 !important; transition: none !important; pointer-events: none !important;
+    }
+
+    /* Красивые огоньки попыток (fire2, fire1, fire3 из scene.json) */
+    .fire-sprite {
+      position: absolute;
+      pointer-events: none;
+      transform-origin: 50% 90%;
+      will-change: transform, opacity, filter;
+      transition: opacity 0.55s ease;
+    }
+    .fire-sprite img {
+      width: 100%; height: 100%; display: block;
+    }
+    .fire-sprite.flashing {
+      transform: scale(1.28) translateY(-10px) !important;
+      filter: brightness(1.65) drop-shadow(0 0 26px rgba(255, 225, 130, 1)) !important;
+    }
+    .fire-sprite.extinguished {
+      opacity: 0.20 !important;
+      filter: grayscale(1) brightness(0.32) !important;
+      transform: scale(0.68) translateY(8px) !important;
+    }
+
+    /* Кнопка ПРОВЕРИТЬ */
+    #btn-check {
+      left: 282px; top: 2144px; width: 522px; height: 150px; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0.62; filter: grayscale(0.25);
+      transition: all 0.25s ease, opacity 0.65s ease, transform 0.65s ease;
+    }
+    #btn-check.ready { opacity: 1; filter: none; }
+    #btn-check.tut-pulse { animation: checkPulse 1.25s ease-in-out infinite; }
+    @keyframes checkPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 200, 95, 0.5)); }
+      50%      { transform: scale(1.045); filter: drop-shadow(0 0 32px rgba(255, 215, 110, 1)); }
+    }
+    #btn-check:active { transform: scale(0.95) !important; }
+    #btn-check img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(8px 14px 18px rgba(0, 0, 0, 0.72)); }
+    #btn-check-label { position: relative; z-index: 1; color: #f6e9cc; font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); pointer-events: none; }
+
+    /* Лампа-подсказка (1 огонёк) */
+    #btn-lamp {
+      left: 846px; top: 2092px; width: 206px; height: 287px; z-index: 21;
+    }
+    #btn-lamp.empty { filter: grayscale(0.55) brightness(0.75); cursor: default; }
+    #lamp-glow {
+      position: absolute; left: 50%; top: 138px; width: 150px; height: 150px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 215, 105, 0.85) 0%, rgba(255, 170, 50, 0) 70%);
+      pointer-events: none; mix-blend-mode: screen; transition: opacity 0.35s ease;
+    }
+    #btn-lamp.empty #lamp-glow { opacity: 0; }
+    #lamp-count {
+      position: absolute; left: calc(50% - 8px); top: 112px; transform: translateX(-50%);
+      font-size: 42px; font-weight: 700; line-height: 1; color: #2b1506;
+      text-shadow: 0 0 14px rgba(255, 245, 195, 1), 0 0 5px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+    }
+
+    /* Плашка обучения */
+    #tutorial-banner {
+      position: absolute; left: 54px; right: 54px; top: 720px; z-index: 50;
+      background: rgba(15, 26, 46, 0.94); border: 3px solid #e6b868; border-radius: 28px;
+      padding: 22px 34px; color: #faf2e4;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(230, 184, 104, 0.25);
+      display: flex; align-items: center; gap: 20px; pointer-events: none;
+      opacity: 0; transform: translateY(16px); transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #tutorial-banner.show { opacity: 1; transform: translateY(0); }
+    #tut-icon { font-size: 46px; flex-shrink: 0; }
+    #tut-text { font-size: 29px; line-height: 1.34; font-weight: 600; }
+    #tut-text b { color: #ffd466; }
+    #tut-text .blue-word { color: #6bc4ff; font-weight: 700; }
+    #tut-text .red-word  { color: #ff8577; font-weight: 700; }
+
+    #toast {
+      position: absolute; left: 50%; top: 1270px; transform: translateX(-50%) translateY(12px); z-index: 90;
+      background: rgba(14, 24, 42, 0.94); color: #f8efdf; border: 2px solid #e0a97b;
+      padding: 16px 38px; border-radius: 36px; font-size: 32px; font-weight: 700; opacity: 0;
+      pointer-events: none; transition: all 0.22s ease; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75); white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Финальная карточка 1-в-1 */
+    #victory-card {
+      position: absolute; left: 65px; right: 65px; bottom: 95px; z-index: 80;
+      background: rgba(13, 22, 39, 0.92); border: 4px solid #e5b762; border-radius: 38px;
+      padding: 46px 44px; text-align: center; color: #f7efe2;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 204, 92, 0.25);
+      opacity: 0; pointer-events: none; transform: translateY(60px) scale(0.95);
+      transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #victory-card.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .v-badge { display: inline-block; font-size: 28px; letter-spacing: 3px; color: #ffd670; font-weight: 700; margin-bottom: 18px; }
+    .v-verse { font-size: 35px; line-height: 1.42; font-style: italic; color: #fff8eb; margin: 0 0 14px; }
+    .v-ref { font-size: 30px; color: #d9a76a; font-weight: 700; margin-bottom: 34px; }
+    .v-btns { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+    .v-btn {
+      background: linear-gradient(180deg, #df995b, #b66838); color: #fff; border: 3px solid #f7ebd7;
+      border-radius: 50px; padding: 22px 46px; font-size: 34px; font-weight: 700; font-family: inherit;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .v-btn.music-go {
+      background: linear-gradient(180deg, #5d3d91, #35205c);
+      border-color: #ffe39b;
+      box-shadow: 0 10px 30px rgba(130, 88, 210, 0.45);
+    }
+    .v-btn.secondary { background: rgba(28, 46, 76, 0.9); border-color: rgba(230, 184, 104, 0.65); font-size: 30px; padding: 20px 34px; }
+    .v-btn:active { transform: scale(0.96); }
+
+    #btn-return-victory {
+      position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 85;
+      background: rgba(16, 27, 46, 0.88); color: #f7ebd7; border: 2px solid #e5b762;
+      border-radius: 40px; padding: 18px 44px; font-size: 32px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: none;
+    }
+    #btn-return-victory.show { display: block; }
+
+    /* Модалки 1-в-1 */
+    .modal-overlay {
+      position: absolute; inset: 0; z-index: 200;
+      background: rgba(5, 10, 20, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 55px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 920px; background: #132138; border: 4px solid #d4a65a; border-radius: 36px;
+      padding: 50px; color: #f5ede0; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9); text-align: center;
+    }
+    .modal-card h2 { font-size: 48px; margin: 0 0 30px; color: #f3c878; }
+    .book-grid { display: flex; flex-direction: column; gap: 15px; text-align: left; margin-bottom: 32px; max-height: 1180px; overflow-y: auto; }
+    .book-row {
+      display: flex; align-items: center; gap: 24px;
+      background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(224, 169, 123, 0.3);
+      border-radius: 22px; padding: 14px 24px;
+    }
+    .book-row img { width: 88px; height: 88px; object-fit: contain; flex-shrink: 0; background: rgba(243, 236, 225, 0.12); border-radius: 16px; padding: 8px; }
+    .book-row h3 { margin: 0 0 5px; font-size: 30px; color: #ffd670; }
+    .book-row p  { margin: 0; font-size: 25px; color: #dce4f2; line-height: 1.28; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-size: 34px; text-align: left; gap: 20px;
+    }
+    .setting-row input[type="checkbox"] { width: 52px; height: 52px; accent-color: #d4a65a; cursor: pointer; flex-shrink: 0; }
+    .setting-vol { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .setting-vol input[type="range"] { width: 260px; accent-color: #d4a65a; cursor: pointer; touch-action: auto; }
+    .setting-vol-val { min-width: 68px; text-align: right; color: #f3c878; font-weight: 700; }
+    .settings-nav-row { display: flex; gap: 20px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+
+    <!-- Живой космический мир с наездом камеры -->
+    <div id="camera-world">
+      <img id="sky-bg" src="sky.png" class="world-layer" style="left:0; top:0; width:1080px; height:1247px; z-index:0;" alt="">
+
+      <img id="s9" src="s9.png" class="world-layer star-sprite" style="left:382px; top:375px; width:106px; height:98px; z-index:1;" alt="">
+      <img id="s8" src="s8.png" class="world-layer star-sprite" style="left:316px; top:130px; width:124px; height:109px; z-index:2;" alt="">
+      <img id="s7" src="s7.png" class="world-layer star-sprite" style="left:136px; top:473px; width:122px; height:138px; z-index:3;" alt="">
+      <img id="s6" src="s6.png" class="world-layer star-sprite" style="left:846px; top:492px; width:121px; height:101px; z-index:4;" alt="">
+      <img id="s5" src="s5.png" class="world-layer star-sprite" style="left:435px; top:28px; width:79px; height:52px; z-index:5;" alt="">
+
+      <div id="earth-wrap">
+        <canvas id="earth-gl" width="1020" height="1020"></canvas>
+      </div>
+      <img id="earth-fallback" src="earth.png" alt="">
+
+      <img id="s4" src="s4.png" class="world-layer star-sprite" style="left:540px; top:324px; width:96px; height:100px; z-index:7;" alt="">
+      <img id="s3" src="s3.png" class="world-layer star-sprite" style="left:402px; top:289px; width:81px; height:74px; z-index:8;" alt="">
+      <img id="s2" src="s2.png" class="world-layer star-sprite" style="left:86px; top:238px; width:79px; height:75px; z-index:9;" alt="">
+      <img id="s1" src="s1.png" class="world-layer star-sprite" style="left:475px; top:143px; width:145px; height:133px; z-index:10;" alt="">
+
+      <canvas id="cosmos-rays-canvas" width="1080" height="2400"></canvas>
+      <img id="sun-layer" src="sun.png" class="world-layer" style="left:656px; top:80px; width:424px; height:427px; z-index:11;" alt="">
+      <img id="moon-layer" src="moon.png" class="world-layer" style="left:171px; top:182px; width:231px; height:273px; z-index:12;" alt="">
+      <canvas id="cosmos-dust-canvas" width="1080" height="2400"></canvas>
+
+      <img id="frame-4" src="4_copy_2.png" alt="">
+    </div>
+
+    <!-- Эффекты частиц: искры награды + искры и дымок потухших огоньков! -->
+    <canvas id="fx-sparks" width="1080" height="2400"></canvas>
+
+    <!-- Верхняя панель -->
+    <div id="btn-back" class="ui-element icon-btn" style="left:0; top:22px; width:162px; height:178px; z-index:28;" title="В главное меню">
+      <img src="back.png" alt="Назад">
+    </div>
+    <div id="btn-book" class="ui-element icon-btn" style="left:132px; top:22px; width:176px; height:177px; z-index:26;" title="Книга символов">
+      <img src="book.png" alt="Книга">
+    </div>
+    <div id="title-wrap" class="ui-element">
+      <img src="day__2_name.png" alt="">
+      <div id="title-text">ДЕНЬ 4 • 4/7</div>
+    </div>
+    <div id="btn-music" class="ui-element icon-btn locked" title="Музыка Творения">
+      <img src="music.png" alt="Музыка">
+      <div class="music-lock-badge">🔒</div>
+    </div>
+    <div id="btn-settings" class="ui-element icon-btn" style="left:914px; top:23px; width:159px; height:174px; z-index:24;" title="Настройки">
+      <img src="settings.png" alt="Настройки">
+    </div>
+
+    <!-- Свиток с ключом -->
+    <div id="key-box" class="ui-element">
+      <img src="key.png" alt="">
+      <div id="key-content">
+        <div id="key-label">Ключ</div>
+        <div id="key-verse">Бог звёзды в небе раскидал,<br>и солнце и луну создал,<br>чтоб день от ночи отделился,<br>чтоб временам мы знали счёт.</div>
+      </div>
+    </div>
+
+    <img id="desk-bg" src="desc.png" class="ui-element" alt="">
+    <img id="stone-tray" src="stone_back_desc.png" class="ui-element" alt="">
+
+    <!-- 4 глифа единой картинкой + 4 зоны нажатия (y: 1401 по новому scene.json) -->
+    <img id="glifs-img" src="glif.png" class="ui-element" alt="">
+    <div class="ui-element glif-hit" style="left:148px; width:172px;" data-title="Планета Земля — окружена россыпью звёзд"></div>
+    <div class="ui-element glif-hit" style="left:336px; width:176px;" data-title="Ночь — ночной небосвод под светом Луны"></div>
+    <div class="ui-element glif-hit" style="left:532px; width:176px;" data-title="День — дневное небо под лучами Солнца"></div>
+    <div class="ui-element glif-hit" style="left:728px; width:170px;" data-title="Времена — счёт дней, времён и лет"></div>
+
+    <!-- 4 слота (y: 1536 / 1538 по новому scene.json) -->
+    <div id="slot2" class="ui-element slot" style="left:132px; top:1536px; z-index:15;" data-accept="stone2"><img src="slot2.png" alt=""></div>
+    <div id="slot"  class="ui-element slot" style="left:327px; top:1538px; z-index:18;" data-accept="stone1"><img src="slot.png" alt=""></div>
+    <div id="slot3" class="ui-element slot" style="left:522px; top:1538px; z-index:17;" data-accept="stone4"><img src="slot3.png" alt=""></div>
+    <div id="slot4" class="ui-element slot" style="left:722px; top:1536px; z-index:16;" data-accept="stone3"><img src="slot4.png" alt=""></div>
+
+    <!-- 5 камней (y: 1828 / 1830 по новому scene.json) -->
+    <div id="stone1" class="ui-element stone" style="left:63px; top:1828px; width:160px; height:162px; z-index:29;" data-name="Луна и звёзды">
+      <img class="stone-face" src="stone1.png" alt="Луна">
+      <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+    </div>
+    <div id="stone5_bad" class="ui-element stone" style="left:258px; top:1828px; width:160px; height:162px; z-index:33;" data-name="Сноп пшеницы">
+      <img class="stone-face" src="stone5_bad.png" alt="Пшеница">
+      <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+    </div>
+    <div id="stone4" class="ui-element stone" style="left:463px; top:1828px; width:160px; height:162px; z-index:32;" data-name="Солнце">
+      <img class="stone-face" src="stone4.png" alt="Солнце">
+      <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+    </div>
+    <div id="stone2" class="ui-element stone" style="left:659px; top:1830px; width:160px; height:162px; z-index:30;" data-name="Звёзды">
+      <img class="stone-face" src="stone2.png" alt="Звёзды">
+      <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+    </div>
+    <div id="stone3" class="ui-element stone" style="left:854px; top:1828px; width:160px; height:162px; z-index:31;" data-name="Песочные часы">
+      <img class="stone-face" src="stone3.png" alt="Часы">
+      <img class="stone-crack" src="crack.png" onerror="this.onerror=null; this.src='../2day/crack.png';" alt="">
+    </div>
+
+    <!-- 3 живых огонька попыток (fire2 слева, fire1 центр, fire3 справа — точно по scene.json!) -->
+    <div id="fire2" class="ui-element fire-sprite" style="left:382px; top:2040px; width:77px; height:95px; z-index:36;">
+      <img src="fire2.png" alt="Огонёк 1">
+    </div>
+    <div id="fire1" class="ui-element fire-sprite" style="left:502px; top:2040px; width:77px; height:94px; z-index:37;">
+      <img src="fire1.png" alt="Огонёк 2">
+    </div>
+    <div id="fire3" class="ui-element fire-sprite" style="left:622px; top:2039px; width:77px; height:95px; z-index:35;">
+      <img src="fire3.png" alt="Огонёк 3">
+    </div>
+
+    <div id="btn-reload" class="ui-element icon-btn" style="left:30px; top:2133px; width:203px; height:205px; z-index:25;" title="Сбросить камни">
+      <img src="reload.png" alt="Сброс">
+    </div>
+    <div id="btn-check" class="ui-element" title="Проверить">
+      <img src="chek.png" alt="">
+      <div id="btn-check-label">✦ ПРОВЕРИТЬ ✦</div>
+    </div>
+    <div id="btn-lamp" class="ui-element icon-btn" title="Лампа-подсказка">
+      <div id="lamp-glow"></div>
+      <img src="lamp.png" alt="Подсказка">
+      <div id="lamp-count">1</div>
+    </div>
+
+    <div id="tutorial-banner" class="ui-element">
+      <div id="tut-icon">🔥</div>
+      <div id="tut-text"></div>
+    </div>
+    <div id="toast"></div>
+
+    <!-- Финальная карточка 1-в-1 -->
+    <div id="victory-card">
+      <div class="v-badge">✦ ДЕНЬ 4 ЗАВЕРШЁН ✦</div>
+      <p class="v-verse">«И создал Бог два светила великие... и звёзды;<br>и поставил их Бог на тверди небесной,<br>чтобы светить на землю...»</p>
+      <div class="v-ref">Бытие 1:16–17</div>
+      <div class="v-btns">
+        <button class="v-btn secondary" onclick="toggleWatchMode()">👁 Полюбоваться</button>
+        <button class="v-btn secondary" onclick="resetLevel()">↺ Заново</button>
+        <button class="v-btn music-go" onclick="openDayMusicFromVictory()">♪ Мелодия Дня →</button>
+      </div>
+    </div>
+
+    <button id="btn-return-victory" onclick="toggleWatchMode()">Вернуться к меню победы</button>
+
+    <!-- Модалка Книги символов -->
+    <div id="modal-book" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>📖 Книга символов — День 4</h2>
+        <div class="book-grid">
+          <div class="book-row"><img src="stone2.png" alt=""><div><h3>Звёзды</h3><p>Россыпь далёких светил вокруг Земли в ночной тверди.</p></div></div>
+          <div class="book-row"><img src="stone1.png" alt=""><div><h3>Луна</h3><p>Ночное светило, созданное управлять ночью.</p></div></div>
+          <div class="book-row"><img src="stone4.png" alt=""><div><h3>Солнце</h3><p>Дневное великое светило, отделившее день от ночи.</p></div></div>
+          <div class="book-row"><img src="stone3.png" alt=""><div><h3>Песочные часы</h3><p>Знамения для времён, дней и годов.</p></div></div>
+          <div class="book-row"><img src="stone5_bad.png" alt=""><div><h3>Сноп пшеницы</h3><p>Плод земли (3-й день) — это не небесное светило 4-го дня!</p></div></div>
+        </div>
+        <button class="v-btn" onclick="closeModals()">Понятно</button>
+      </div>
+    </div>
+
+    <!-- Модалка Настроек 1-в-1 -->
+    <div id="modal-settings" class="modal-overlay" onclick="closeModals()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h2>⚙ Настройки</h2>
+        <div class="setting-row"><span>Звуки камней и света</span><input type="checkbox" id="set-sfx" checked></div>
+        <div class="setting-row"><span>Подсказки обучения</span><input type="checkbox" id="set-tut" checked></div>
+        <div class="setting-row"><span>Пропускать подбор в Музыке (бонус)</span><input type="checkbox" id="set-music-bonus"></div>
+        <div class="setting-row">
+          <span>Громкость фоновой музыки</span>
+          <div class="setting-vol">
+            <input type="range" id="set-music-volume" min="0" max="100" step="1" value="70">
+            <span id="val-music-volume" class="setting-vol-val">70%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Перезапустить День 4</span>
+          <button class="v-btn secondary" style="padding:12px 28px; font-size:28px;" onclick="closeModals(); resetLevel();">Сброс</button>
+        </div>
+        <div class="settings-nav-row">
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(true)">📖 Главы</button>
+          <button class="v-btn secondary" onclick="closeModals(); goToEarth(false)">🏠 Меню</button>
+          <button class="v-btn" onclick="closeModals()">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 0. МОСТ СОХРАНЕНИЯ И НАВИГАЦИИ
+// =========================================================
+const SAVE_KEY = 'xuni_bible_game_v1';
+const isEmbedded = window.parent && window.parent !== window;
+
+let gameState = {
+  completedDays: [],
+  settings: { sfxEnabled: true, tutorialEnabled: true, autoBonusMelody: false, musicVolume: 0.7 }
+};
+
+function readLocalState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      gameState = { ...gameState, ...p, settings: { ...gameState.settings, ...(p.settings || {}) } };
+    }
+  } catch (_) {}
+}
+readLocalState();
+
+function writeLocalState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (_) {}
+}
+function sendBridge(msg) {
+  if (isEmbedded) window.parent.postMessage(msg, '*');
+}
+
+function isDay4UnlockedMusic() {
+  return isWon || (gameState.completedDays && gameState.completedDays.includes(4));
+}
+function updateMusicBtnState() {
+  document.getElementById('btn-music').classList.toggle('locked', !isDay4UnlockedMusic());
+}
+
+function applySyncedSettings() {
+  const s = gameState.settings || {};
+  sfxEnabled = s.sfxEnabled !== false;
+  tutEnabled = s.tutorialEnabled !== false;
+  document.getElementById('set-sfx').checked = sfxEnabled;
+  document.getElementById('set-tut').checked = tutEnabled;
+  document.getElementById('set-music-bonus').checked = !!s.autoBonusMelody;
+  const vol = (typeof s.musicVolume === 'number') ? Math.max(0, Math.min(1, s.musicVolume)) : 0.7;
+  document.getElementById('set-music-volume').value = Math.round(vol * 100);
+  document.getElementById('val-music-volume').textContent = Math.round(vol * 100) + '%';
+  updateMusicBtnState();
+  updateUIState();
+}
+
+window.addEventListener('message', (e) => {
+  const msg = e.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'GAME_STATE_SYNC' && msg.state) {
+    gameState = msg.state;
+    applySyncedSettings();
+  }
+});
+
+function goToEarth(openChapters = false) {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'earth', openChapters });
+  else window.location.href = '../../earth/index.html';
+}
+function openDayMusicFromVictory() {
+  if (isEmbedded) sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 4, from: 'victory' });
+  else window.location.href = '../1day/music.html?day=4&from=victory' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+}
+function openMusicFromTopBtn() {
+  if (!isDay4UnlockedMusic()) {
+    playStoneClack(105);
+    showToast('🔒 Музыка Дня 4 откроется после прохождения уровня!');
+    return;
+  }
+  playStoneClack(195);
+  if (isEmbedded) {
+    sendBridge({ type: 'GAME_NAVIGATE', target: 'music', day: 4, from: 'level', returnTarget: { target: 'day', day: 4 } });
+  } else {
+    window.location.href = '../1day/music.html?day=4&from=level&returnDay=4' + (new URLSearchParams(location.search).has('replay')?'&replay=1':'');
+  }
+}
+
+// =========================================================
+// 1. МАСШТАБ И ЗВУКИ
+// =========================================================
+const STAGE_W = 1080, STAGE_H = 2400;
+let stageScale = 1;
+const stageEl = document.getElementById('stage');
+function resizeStage() {
+  stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+  stageEl.style.transform = `scale(${stageScale})`;
+}
+window.addEventListener('resize', resizeStage);
+resizeStage();
+
+let audioCtx = null, sfxEnabled = gameState.settings.sfxEnabled !== false;
+function ensureAudio() {
+  if (!sfxEnabled) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playStoneClack(pitch = 165) {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch, t); osc.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.12);
+  } catch (_) {}
+}
+function playBlueChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [330, 293.66].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.11, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.36);
+    });
+  } catch (_) {}
+}
+function playCrackSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufSize = ctx.sampleRate * 0.25;
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(950, now);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.45, now);
+    noise.connect(filter); filter.connect(ng); ng.connect(ctx.destination); noise.start(now);
+
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.24);
+  } catch (_) {}
+}
+function playFlameOutSound() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.42);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin(Math.min(1, i / (ctx.sampleRate * 0.04)) * Math.PI * 0.5) * Math.exp(-i / (ctx.sampleRate * 0.13));
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(1850, now);
+    flt.frequency.exponentialRampToValueAtTime(420, now + 0.38);
+    flt.Q.value = 1.6;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.34, now);
+    ng.gain.exponentialRampToValueAtTime(0.005, now + 0.40);
+    noise.connect(flt); flt.connect(ng); ng.connect(ctx.destination); noise.start(now);
+
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(360, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.26);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.29);
+  } catch (_) {}
+}
+function playLampChime() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.065, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.68);
+    });
+  } catch (_) {}
+}
+function playWinTriumph() {
+  try {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [293.66, 369.99, 440.00, 587.33, 739.99, 880.00].forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.09, osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.65);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 1.7);
+    });
+  } catch (_) {}
+}
+
+// =========================================================
+// 2. НАСТОЯЩАЯ 3D-ЗЕМЛЯ ИЗ МЕНЮ
+// =========================================================
+const glCanvas = document.getElementById('earth-gl');
+const gl = glCanvas.getContext('webgl', { alpha: true, antialias: true });
+let webglReadyMap = false, webglReadyClouds = false;
+let rotY = -0.55, rotX = 0.16, velY = 0, velX = 0;
+let isDraggingGlobe = false, lastPX = 0, lastPY = 0;
+
+const VS_SRC = `attribute vec2 aPos; varying vec2 vUv; void main() { vUv = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const FS_SRC = `
+  precision highp float; varying vec2 vUv;
+  uniform sampler2D uMap; uniform sampler2D uClouds;
+  uniform float uHasMap; uniform float uHasClouds;
+  uniform float uRotY; uniform float uRotX; uniform float uCloudDrift;
+  uniform float uEarthLit; uniform float uRadius;
+  uniform vec3 uRippleDir[3]; uniform float uRippleAge[3]; uniform float uRippleAmp[3];
+  const float PI = 3.14159265359;
+
+  float mapHeight(vec4 c) {
+    float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    float land = smoothstep(-0.02, 0.18, c.g - c.b * 0.88);
+    return lum * 0.45 + land * 0.75;
+  }
+  vec2 sphereToUV(vec3 dir, float yawOffset) {
+    float lon = atan(dir.x, dir.z) - yawOffset;
+    float lat = asin(clamp(dir.y, -1.0, 1.0));
+    return vec2(fract(lon / (2.0 * PI) + 0.5), 0.5 - lat / PI);
+  }
+  void main() {
+    vec2 p = vUv / uRadius; float d = length(p);
+    if (d > 1.0) {
+      float outDist = d - 1.0;
+      float sunSide = smoothstep(-0.25, 0.90, p.x * 0.65 + p.y * 0.75);
+      float halo = exp(-outDist * 8.2) * (0.28 + 0.72 * sunSide) * (0.35 + 0.65 * uEarthLit);
+      vec3 haloCol = mix(vec3(0.35, 0.62, 1.0), vec3(1.0, 0.84, 0.48), 0.25 + 0.75 * sunSide * uEarthLit);
+      gl_FragColor = vec4(haloCol * halo, clamp(halo, 0.0, 1.0));
+      return;
+    }
+    float edgeAlpha = 1.0 - smoothstep(0.992, 1.0, d);
+    vec3 N = vec3(p.x, p.y, sqrt(max(0.0, 1.0 - d * d)));
+    float cx = cos(uRotX), sx = sin(uRotX);
+    vec3 S = vec3(N.x, N.y * cx - N.z * sx, N.y * sx + N.z * cx);
+    vec3 L = normalize(vec3(0.60, 0.68, 0.46));
+
+    float cyG = cos(uRotY), syG = sin(uRotY);
+    vec3 G = vec3(S.x * cyG - S.z * syG, S.y, S.x * syG + S.z * cyG);
+    float wave = 0.0, ring = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float amp = uRippleAmp[i];
+      float band = acos(clamp(dot(G, uRippleDir[i]), -1.0, 1.0)) - uRippleAge[i] * 1.25;
+      float head = exp(-max(0.0, band) * max(0.0, band) * 90.0);
+      float tail = exp(-max(0.0, -band) * 4.5);
+      wave += sin(band * 28.0) * head * tail * amp;
+      ring += exp(-band * band * 110.0) * amp;
+    }
+
+    vec3 earthCol = vec3(0.08, 0.24, 0.42);
+    if (uHasMap > 0.5) {
+      vec2 uv = sphereToUV(S, uRotY) + vec2(wave * 0.0042, wave * 0.0030);
+      vec4 mC = texture2D(uMap, uv);
+      float du = 0.0022, dv = 0.0044;
+      float hC = mapHeight(mC);
+      float hR = mapHeight(texture2D(uMap, vec2(fract(uv.x + du), uv.y)));
+      float hD = mapHeight(texture2D(uMap, vec2(uv.x, clamp(uv.y + dv, 0.0, 1.0))));
+      vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = normalize(cross(up, N)); vec3 B = cross(N, T);
+      vec3 N_bump = normalize(N + T * (hC - hR) * 2.9 + B * (hC - hD) * 2.9);
+      float diff = clamp(dot(N_bump, L), 0.0, 1.0);
+      float sphereCurve = smoothstep(-0.30, 0.92, dot(N, L));
+      earthCol = mC.rgb * (0.24 + 0.86 * diff) * (0.55 + 0.50 * sphereCurve);
+      earthCol *= 1.0 + wave * 0.14;
+      earthCol += vec3(1.0, 0.78, 0.40) * ring * 0.55;
+    }
+    float cloudMask = 0.0;
+    if (uHasClouds > 0.5) {
+      vec2 uvC = sphereToUV(S, uRotY + uCloudDrift); vec4 cl = texture2D(uClouds, uvC);
+      vec2 shUV = vec2(fract(uvC.x - 0.009), clamp(uvC.y - 0.012, 0.0, 1.0));
+      float shAlpha = texture2D(uClouds, shUV).a;
+      earthCol = mix(earthCol, earthCol * 0.24, smoothstep(0.06, 0.85, shAlpha) * 0.82);
+      float cdu = 0.0028, cdv = 0.0052;
+      float chC = cl.a * 0.7 + dot(cl.rgb, vec3(0.333)) * 0.3;
+      float chR = texture2D(uClouds, vec2(fract(uvC.x + cdu), uvC.y)).a;
+      float chD = texture2D(uClouds, vec2(uvC.x, clamp(uvC.y + cdv, 0.0, 1.0))).a;
+      vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = normalize(cross(up, N)); vec3 B = cross(N, T);
+      vec3 N_cl = normalize(N + T * (chC - chR) * 2.4 + B * (chC - chD) * 2.4);
+      float cDiff = clamp(dot(N_cl, L), 0.0, 1.0);
+      vec3 cloudLit = cl.rgb * (0.58 + 0.54 * cDiff) + vec3(0.04, 0.05, 0.09) * (1.0 - cDiff);
+      cloudMask = smoothstep(0.04, 0.92, cl.a);
+      earthCol = mix(earthCol, cloudLit, cloudMask);
+    }
+
+    float nightLum = dot(earthCol, vec3(0.299, 0.587, 0.114));
+    vec3 nightCol = mix(vec3(0.03, 0.06, 0.14) + vec3(0.05, 0.10, 0.20) * nightLum, earthCol * vec3(0.30, 0.44, 0.72), 0.35);
+    float dayTerm = smoothstep(-0.32, 0.52, dot(N, L));
+    float litMix = mix(0.18, 0.22 + 0.78 * dayTerm, uEarthLit);
+    vec3 finalCol = mix(nightCol, earthCol, litMix);
+
+    float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.5);
+    float sunRim = smoothstep(-0.2, 0.9, N.x * 0.7 + N.y * 0.7);
+    vec3 rimCol = mix(vec3(0.42, 0.70, 1.0), vec3(1.0, 0.86, 0.50), sunRim * uEarthLit);
+    finalCol += rimCol * fresnel * (0.45 + 0.45 * uEarthLit);
+
+    gl_FragColor = vec4(finalCol * edgeAlpha, edgeAlpha);
+  }
+`;
+
+let glProg = null, texMap = null, texClouds = null, uLocs = {};
+function compileShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+function initWebGL() {
+  if (!gl) return false;
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, compileShader(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(glProg, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(glProg); gl.useProgram(glProg);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(glProg, 'aPos');
+  gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  ['uMap','uClouds','uHasMap','uHasClouds','uRotY','uRotX','uCloudDrift','uEarthLit','uRadius','uRippleDir[0]','uRippleAge[0]','uRippleAmp[0]'].forEach(n => {
+    uLocs[n] = gl.getUniformLocation(glProg, n);
+  });
+  texMap = gl.createTexture(); texClouds = gl.createTexture();
+  return true;
+}
+function uploadGLTexture(tex, img) {
+  if (!glReady) return;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+}
+const glReady = initWebGL();
+if (!glReady) document.getElementById('earth-fallback').style.display = 'block';
+
+function initTextures() {
+  if (!glReady) return;
+  if (window.EARTH_TEXTURES && window.EARTH_TEXTURES.map) {
+    const m = new Image(); m.onload = () => { uploadGLTexture(texMap, m); webglReadyMap = true; }; m.src = window.EARTH_TEXTURES.map;
+    if (window.EARTH_TEXTURES.clouds) {
+      const c = new Image(); c.onload = () => { uploadGLTexture(texClouds, c); webglReadyClouds = true; }; c.src = window.EARTH_TEXTURES.clouds;
+    }
+    return;
+  }
+  const m = new Image();
+  m.onload = () => { try { uploadGLTexture(texMap, m); webglReadyMap = true; } catch (_) {} };
+  m.onerror = () => { document.getElementById('earth-fallback').style.display = 'block'; };
+  m.src = '../../earth/map.png';
+
+  const c = new Image();
+  c.onload = () => { try { uploadGLTexture(texClouds, c); webglReadyClouds = true; } catch (_) {} };
+  c.src = '../../earth/clouds.png';
+}
+
+const RIPPLE_MAX = 3, RIPPLE_LIFE = 1.4;
+const ripples = Array.from({ length: RIPPLE_MAX }, () => ({ x: 0, y: 1, z: 0, t: -1e6 }));
+let rippleCursor = 0, tapStart = null, tapMoved = false;
+const rippleDirs = new Float32Array(RIPPLE_MAX * 3), rippleAges = new Float32Array(RIPPLE_MAX), rippleAmps = new Float32Array(RIPPLE_MAX);
+
+function spawnGlobeRipple(clientX, clientY) {
+  const rect = glCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+  const r = 0.834, px = nx / r, py = ny / r, d2 = px * px + py * py;
+  if (d2 > 0.97) return;
+  const nz = Math.sqrt(Math.max(0, 1 - d2));
+  const cx = Math.cos(rotX), sx = Math.sin(rotX);
+  const Sx = px, Sy = py * cx - nz * sx, Sz = py * sx + nz * cx;
+  const cy = Math.cos(rotY), sy = Math.sin(rotY);
+  const gx = Sx * cy - Sz * sy, gy = Sy, gz = Sx * sy + Sz * cy;
+  const len = Math.hypot(gx, gy, gz) || 1;
+  const slot = ripples[rippleCursor % RIPPLE_MAX];
+  slot.x = gx / len; slot.y = gy / len; slot.z = gz / len; slot.t = performance.now();
+  rippleCursor++;
+}
+
+glCanvas.addEventListener('pointerdown', (e) => {
+  ensureAudio(); isDraggingGlobe = true; tapMoved = false;
+  tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  glCanvas.setPointerCapture(e.pointerId);
+  lastPX = e.clientX; lastPY = e.clientY; velY = 0; velX = 0;
+});
+glCanvas.addEventListener('pointermove', (e) => {
+  if (tapStart && (Math.abs(e.clientX - tapStart.x) + Math.abs(e.clientY - tapStart.y) > 12)) tapMoved = true;
+  if (!isDraggingGlobe) return;
+  const dx = (e.clientX - lastPX) / stageScale, dy = (e.clientY - lastPY) / stageScale;
+  lastPX = e.clientX; lastPY = e.clientY;
+  const dRotY = dx * 0.0048, dRotX = -dy * 0.0042;
+  rotY += dRotY; rotX = Math.max(-0.55, Math.min(0.55, rotX + dRotX));
+  velY = dRotY; velX = dRotX;
+});
+glCanvas.addEventListener('pointerup', (e) => {
+  isDraggingGlobe = false;
+  if (tapStart && !tapMoved && e.pointerId === tapStart.id && performance.now() - tapStart.t < 350) spawnGlobeRipple(e.clientX, e.clientY);
+  tapStart = null;
+});
+glCanvas.addEventListener('pointercancel', () => { isDraggingGlobe = false; tapStart = null; });
+
+function renderWebGLEarth(sec, earthLit) {
+  if (!glReady) return;
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(glProg);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texMap); gl.uniform1i(uLocs.uMap, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texClouds); gl.uniform1i(uLocs.uClouds, 1);
+  gl.uniform1f(uLocs.uHasMap, webglReadyMap ? 1.0 : 0.0);
+  gl.uniform1f(uLocs.uHasClouds, webglReadyClouds ? 1.0 : 0.0);
+  gl.uniform1f(uLocs.uRotY, rotY);
+  gl.uniform1f(uLocs.uRotX, rotX);
+  gl.uniform1f(uLocs.uCloudDrift, sec * 0.032);
+  gl.uniform1f(uLocs.uEarthLit, earthLit);
+  gl.uniform1f(uLocs.uRadius, 0.834);
+
+  const now = performance.now();
+  for (let i = 0; i < RIPPLE_MAX; i++) {
+    const rp = ripples[i], age = (now - rp.t) / 1000;
+    const amp = (age >= 0 && age < RIPPLE_LIFE) ? (1 - age / RIPPLE_LIFE) : 0;
+    rippleDirs[i * 3] = rp.x; rippleDirs[i * 3 + 1] = rp.y; rippleDirs[i * 3 + 2] = rp.z;
+    rippleAges[i] = age >= 0 ? age : 100; rippleAmps[i] = amp;
+  }
+  gl.uniform3fv(uLocs['uRippleDir[0]'], rippleDirs);
+  gl.uniform1fv(uLocs['uRippleAge[0]'], rippleAges);
+  gl.uniform1fv(uLocs['uRippleAmp[0]'], rippleAmps);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// =========================================================
+// 3. ЛОГИКА ГОЛОВОЛОМКИ, БЕЗОПАСНЫЙ DRAG И 3 ОГОНЬКА + 4-Й СБРОС
+// =========================================================
+const slots = [
+  { id: 'slot2', el: document.getElementById('slot2'), x: 132, y: 1536, w: 189, h: 190, accept: 'stone2', stoneId: null },
+  { id: 'slot',  el: document.getElementById('slot'),  x: 327, y: 1538, w: 189, h: 190, accept: 'stone1', stoneId: null },
+  { id: 'slot3', el: document.getElementById('slot3'), x: 522, y: 1538, w: 189, h: 190, accept: 'stone4', stoneId: null },
+  { id: 'slot4', el: document.getElementById('slot4'), x: 722, y: 1536, w: 189, h: 190, accept: 'stone3', stoneId: null }
+];
+
+const stones = [
+  { id: 'stone1',     el: document.getElementById('stone1'),     w: 160, h: 162, homeX: 63,  homeY: 1828, baseZ: 29, slotId: null, locked: false, destroyed: false, extra: false, name: 'Луна и звёзды' },
+  { id: 'stone5_bad', el: document.getElementById('stone5_bad'), w: 160, h: 162, homeX: 258, homeY: 1828, baseZ: 33, slotId: null, locked: false, destroyed: false, extra: true,  name: 'Сноп пшеницы', reason: 'Растения были в 3-й день — здесь нужны светила!' },
+  { id: 'stone4',     el: document.getElementById('stone4'),     w: 160, h: 162, homeX: 463, homeY: 1828, baseZ: 32, slotId: null, locked: false, destroyed: false, extra: false, name: 'Солнце' },
+  { id: 'stone2',     el: document.getElementById('stone2'),     w: 160, h: 162, homeX: 659, homeY: 1830, baseZ: 30, slotId: null, locked: false, destroyed: false, extra: false, name: 'Звёзды' },
+  { id: 'stone3',     el: document.getElementById('stone3'),     w: 160, h: 162, homeX: 854, homeY: 1828, baseZ: 31, slotId: null, locked: false, destroyed: false, extra: false, name: 'Песочные часы' }
+];
+
+const fires = [
+  { el: document.getElementById('fire2'), cx: 420.5, cy: 2075, ph: 0.2, alive: true },
+  { el: document.getElementById('fire1'), cx: 540.5, cy: 2075, ph: 2.1, alive: true },
+  { el: document.getElementById('fire3'), cx: 660.5, cy: 2075, ph: 4.0, alive: true }
+];
+
+// 3 горящих огонька: ошибки 1, 2, 3 сжигают огоньки, а 4-я ошибка при 0 огоньках сбрасывает уровень!
+let flamesLeft = 3;
+let hintsLeft = 1;
+let fallingStones = [];
+let activeSparks = [];
+let isWon = false;
+let tutEnabled = gameState.settings.tutorialEnabled !== false;
+
+const btnCheck = document.getElementById('btn-check');
+const btnLamp = document.getElementById('btn-lamp');
+const lampCountEl = document.getElementById('lamp-count');
+const tutBanner = document.getElementById('tutorial-banner');
+const tutIcon = document.getElementById('tut-icon');
+const tutText = document.getElementById('tut-text');
+const victoryCard = document.getElementById('victory-card');
+
+function getStone(id) { return stones.find(s => s.id === id); }
+function getSlot(id)  { return slots.find(s => s.id === id); }
+
+function extinguishFlameAtIndex(idx) {
+  const f = fires[idx];
+  if (!f || !f.alive) return;
+  f.alive = false;
+  playFlameOutSound();
+
+  f.el.classList.add('flashing');
+  spawnFlameOutParticles(f.cx, f.cy);
+
+  setTimeout(() => {
+    f.el.classList.remove('flashing');
+    f.el.classList.add('extinguished');
+  }, 110);
+}
+
+function spawnFlameOutParticles(cx, cy) {
+  for (let i = 0; i < 16; i++) {
+    activeSparks.push({
+      mode: 'ember',
+      x: cx + (Math.random() - 0.5) * 34,
+      y: cy + (Math.random() - 0.5) * 26,
+      vx: (Math.random() - 0.5) * 2.4,
+      vy: -3.2 - Math.random() * 5.2,
+      wobblePh: Math.random() * Math.PI * 2,
+      life: 1.0,
+      decay: 0.75 + Math.random() * 0.55,
+      r: 4 + Math.random() * 6
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    activeSparks.push({
+      mode: 'smoke',
+      x: cx + (Math.random() - 0.5) * 32,
+      y: cy - 10 + (Math.random() - 0.5) * 20,
+      vx: (Math.random() - 0.5) * 1.3,
+      vy: -1.8 - Math.random() * 2.4,
+      wobblePh: Math.random() * Math.PI * 2,
+      life: 1.0,
+      decay: 0.55 + Math.random() * 0.35,
+      r: 14 + Math.random() * 14
+    });
+  }
+}
+
+// Возвращает камень точно туда, откуда его взяли (в его старый паз или обратно в лоток!)
+function snapStoneBackWhereTaken(stone) {
+  if (stone.slotId) {
+    placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+  } else {
+    returnStoneHomeVisually(stone);
+  }
+  playStoneClack(95);
+}
+
+function moveStoneToSlot(stone, slot, silent = false) {
+  if (stone.locked || stone.destroyed || isWon) return;
+
+  // Если в целевом пазе уже стоит закреплённый золотом камень — НИЧЕГО не заменяем, возвращаем взятый камень обратно!
+  if (slot.stoneId && slot.stoneId !== stone.id) {
+    const other = getStone(slot.stoneId);
+    if (other && other.locked) {
+      snapStoneBackWhereTaken(stone);
+      showToast('Этот камень уже закреплён золотом!');
+      return;
+    }
+    const prevSlotId = stone.slotId;
+    if (prevSlotId) {
+      const oldSlot = getSlot(prevSlotId);
+      oldSlot.stoneId = other.id; other.slotId = oldSlot.id;
+      placeStoneVisuallyInSlot(other, oldSlot);
+    } else {
+      other.slotId = null; returnStoneHomeVisually(other);
+    }
+  } else if (stone.slotId) {
+    getSlot(stone.slotId).stoneId = null;
+  }
+
+  slot.stoneId = stone.id;
+  stone.slotId = slot.id;
+  placeStoneVisuallyInSlot(stone, slot);
+  clearStoneStates();
+  if (!silent) playStoneClack(185);
+  updateUIState();
+}
+
+function returnStoneHome(stone) {
+  if (stone.locked || stone.destroyed || isWon) return;
+  if (stone.slotId) { getSlot(stone.slotId).stoneId = null; stone.slotId = null; }
+  returnStoneHomeVisually(stone);
+  clearStoneStates();
+  playStoneClack(135);
+  updateUIState();
+}
+
+function placeStoneVisuallyInSlot(stone, slot) {
+  stone.el.style.left = (slot.x + (slot.w - stone.w) / 2) + 'px';
+  stone.el.style.top  = (slot.y + (slot.h - stone.h) / 2) + 'px';
+}
+function returnStoneHomeVisually(stone) {
+  stone.el.style.left = stone.homeX + 'px';
+  stone.el.style.top  = stone.homeY + 'px';
+}
+function clearStoneStates() {
+  stones.forEach(s => { if (!s.locked) s.el.classList.remove('state-blue', 'state-gold'); });
+}
+
+function shatterAndDropStone(stone) {
+  if (stone.destroyed) return;
+  if (stone.slotId) {
+    getSlot(stone.slotId).stoneId = null;
+    stone.slotId = null;
+  }
+  stone.destroyed = true;
+  stone.el.classList.remove('state-blue', 'state-gold');
+  stone.el.classList.add('cracking');
+  playCrackSound();
+
+  setTimeout(() => {
+    stone.el.classList.remove('cracking');
+    stone.el.classList.add('falling');
+    fallingStones.push({
+      el: stone.el,
+      x: parseFloat(stone.el.style.left),
+      y: parseFloat(stone.el.style.top),
+      vx: (Math.random() - 0.5) * 9,
+      vy: -7.5,
+      rot: 0,
+      vRot: (Math.random() > 0.5 ? 1 : -1) * (6 + Math.random() * 6),
+      scale: 1.05
+    });
+  }, 460);
+}
+
+// =========================================================
+// 4. ОБУЧЕНИЕ ДНЯ 4 (3 ОГОНЬКА + 4-Й СБРОС)
+// =========================================================
+function setTutorial(show, icon, html) {
+  if (!tutEnabled && !isWon) { tutBanner.classList.remove('show'); return; }
+  if (show) { tutIcon.textContent = icon; tutText.innerHTML = html; tutBanner.classList.add('show'); }
+  else tutBanner.classList.remove('show');
+}
+
+function updateUIState(customMsg = null) {
+  const filledCount = slots.filter(s => s.stoneId !== null).length;
+  const allFilled = filledCount === slots.length;
+
+  btnCheck.classList.toggle('ready', allFilled && !isWon);
+  btnCheck.classList.toggle('tut-pulse', allFilled && !isWon);
+  btnLamp.classList.toggle('empty', hintsLeft <= 0);
+  slots.forEach(sl => sl.el.classList.remove('tut-target'));
+
+  if (isWon) return;
+
+  if (customMsg) {
+    setTutorial(true, customMsg.icon, customMsg.html);
+    return;
+  }
+
+  if (stones.some(s => !s.destroyed && s.el.classList.contains('state-blue'))) {
+    const tail = flamesLeft > 0 ? `Осталось огоньков: <b>${flamesLeft}</b>.` : `<span class="red-word">Последний шанс!</span> Ошибка сбросит уровень!`;
+    setTutorial(true, '🔵', `<span class="blue-word">Синие камни</span> стоят не под своими знаками! ${tail}`);
+    return;
+  }
+
+  if (filledCount === 0 && flamesLeft === 3) {
+    slots.forEach(sl => sl.el.classList.add('tut-target'));
+    setTutorial(
+      true,
+      '🔥',
+      '<b>День 4 — 3 огонька:</b> За ошибку тухнет <b>1 огонёк</b>. Когда сгорят все 3 — останется последний шанс, а следующий провал сбросит уровень!'
+    );
+  } else if (filledCount < slots.length) {
+    slots.filter(sl => !sl.stoneId).forEach(sl => sl.el.classList.add('tut-target'));
+    const tail = flamesLeft > 0 ? `огоньков: <b>${flamesLeft}</b>` : `<span class="red-word">огоньки погасли — последний шанс!</span>`;
+    setTutorial(true, '✨', `Разложи 4 светила и знаки времени по Ключу (${tail}).`);
+  } else {
+    setTutorial(true, '✦', 'Все 4 ячейки заполнены! Нажми <b>«ПРОВЕРИТЬ»</b>.');
+  }
+}
+
+btnLamp.addEventListener('click', () => {
+  if (isWon) return;
+  if (hintsLeft <= 0) {
+    playStoneClack(110);
+    showToast('Подсказка на этом уровне уже использована!');
+    return;
+  }
+  const targetSlot = slots.find(sl => sl.stoneId !== sl.accept);
+  if (!targetSlot) return;
+
+  const rightStone = getStone(targetSlot.accept);
+  hintsLeft--;
+  lampCountEl.textContent = hintsLeft;
+  playLampChime();
+
+  const sx = targetSlot.x + targetSlot.w / 2, sy = targetSlot.y + targetSlot.h / 2;
+  launchGuideSparks(949, 2235, sx, sy, 14, () => {
+    moveStoneToSlot(rightStone, targetSlot, true);
+    rightStone.locked = true;
+    rightStone.el.classList.remove('state-blue');
+    rightStone.el.classList.add('state-gold');
+    playStoneClack(230);
+
+    if (slots.every(sl => sl.stoneId === sl.accept)) triggerVictory();
+    else updateUIState({ icon: '💡', html: `<b>Лампа закрепила камень «${rightStone.name}»!</b> Остальные расставь по Ключу.` });
+  });
+});
+
+btnCheck.addEventListener('click', () => {
+  if (isWon) return;
+  if (slots.filter(s => s.stoneId !== null).length < slots.length) {
+    playStoneClack(105);
+    showToast('Заполни все 4 ячейки!');
+    return;
+  }
+
+  let correctCount = 0, hasBlue = false, crackedBad = null;
+  slots.forEach(slot => {
+    const st = getStone(slot.stoneId);
+    if (!st) return;
+    if (st.extra) {
+      crackedBad = st;
+      shatterAndDropStone(st);
+    } else if (st.id === slot.accept) {
+      st.locked = true;
+      st.el.classList.remove('state-blue');
+      st.el.classList.add('state-gold');
+      correctCount++;
+    } else {
+      hasBlue = true;
+      st.el.classList.remove('state-gold');
+      st.el.classList.add('state-blue');
+    }
+  });
+
+  if (correctCount === 4) {
+    triggerVictory();
+    return;
+  }
+
+  // 1, 2, 3-я ошибки сжигают огоньки (idx: 2 -> 1 -> 0); 4-я ошибка (когда flamesLeft уже 0) сбрасывает уровень!
+  if (flamesLeft > 0) {
+    flamesLeft--;
+    extinguishFlameAtIndex(flamesLeft);
+
+    if (flamesLeft === 0) {
+      const reason = crackedBad ? `<b>${crackedBad.name}</b> треснул! ` : '';
+      updateUIState({
+        icon: '⚠️',
+        html: `${reason}<span class="red-word">Все 3 огонька сгорели!</span> Это <b>последний шанс</b> — следующая ошибка сбросит уровень!`
+      });
+      return;
+    }
+
+    if (crackedBad) {
+      updateUIState({
+        icon: '💥',
+        html: `<span class="red-word">Трещина!</span> <b>${crackedBad.name}</b> — лишний (${crackedBad.reason}) Осталось огоньков: <b>${flamesLeft}</b>.`
+      });
+    } else if (hasBlue) {
+      playBlueChime();
+      updateUIState();
+    }
+  } else {
+    // 4-й провал (после того как все 3 огонька уже сгорели) -> сброс!
+    playFlameOutSound();
+    setTutorial(true, '💀', '<span class="red-word">Последний шанс потерян!</span> Уровень начинается заново — читай Ключ внимательнее!');
+    setTimeout(() => {
+      showToast('Ошибки исчерпаны! Начинаем День 4 заново');
+      resetLevel();
+    }, 1350);
+  }
+});
+
+// =========================================================
+// 5. ПЕРЕТАСКИВАНИЕ И КЛИК ПО КАМНЯМ (БЕЗ ИСЧЕЗНОВЕНИЯ!)
+// =========================================================
+stones.forEach(stone => {
+  let startPX = 0, startPY = 0, startLeft = 0, startTop = 0, isDown = false, hasMoved = false;
+  stone.el.addEventListener('pointerdown', (e) => {
+    if (stone.locked || stone.destroyed || isWon) return;
+    ensureAudio(); isDown = true; hasMoved = false;
+    stone.el.setPointerCapture(e.pointerId);
+    startPX = e.clientX; startPY = e.clientY;
+    startLeft = parseFloat(stone.el.style.left); startTop = parseFloat(stone.el.style.top);
+    stone.el.classList.remove('state-blue', 'state-gold');
+  });
+  stone.el.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const dx = (e.clientX - startPX) / stageScale, dy = (e.clientY - startPY) / stageScale;
+    if (!hasMoved && Math.hypot(e.clientX - startPX, e.clientY - startPY) > 8) hasMoved = true;
+    if (hasMoved) {
+      stone.el.classList.add('dragging');
+      stone.el.classList.remove('stone-pressed');
+      const nx = Math.max(0, Math.min(STAGE_W - stone.w, startLeft + dx));
+      const ny = Math.max(0, Math.min(STAGE_H - stone.h, startTop + dy));
+      stone.el.style.left = nx + 'px'; stone.el.style.top = ny + 'px';
+      const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+      slots.forEach(sl => {
+        const occ = sl.stoneId ? getStone(sl.stoneId) : null;
+        const lockedSlot = occ && occ.locked;
+        const over = !lockedSlot && cx >= sl.x - 45 && cx <= sl.x + sl.w + 45 && cy >= sl.y - 45 && cy <= sl.y + sl.h + 45;
+        sl.el.classList.toggle('drag-over', over);
+      });
+    }
+  });
+  const finishDrag = (e) => {
+    if (!isDown) return;
+    isDown = false;
+    stone.el.classList.remove('dragging');
+    slots.forEach(sl => sl.el.classList.remove('drag-over'));
+    if (e.type === 'pointercancel') {
+      if (stone.slotId) placeStoneVisuallyInSlot(stone, getSlot(stone.slotId));
+      else returnStoneHomeVisually(stone);
+      updateUIState(); return;
+    }
+
+    if (!hasMoved) {
+      if (stone.slotId) returnStoneHome(stone);
+      else {
+        const emptySlot = slots.find(sl => !sl.stoneId);
+        if (emptySlot) moveStoneToSlot(stone, emptySlot);
+        else snapStoneBackWhereTaken(stone);
+      }
+      showToast('Камень: ' + stone.name);
+      return;
+    }
+
+    const nx = parseFloat(stone.el.style.left), ny = parseFloat(stone.el.style.top);
+    const cx = nx + stone.w / 2, cy = ny + stone.h / 2;
+    let bestSlot = null, bestDist = 175;
+    slots.forEach(sl => {
+      const dist = Math.hypot(cx - (sl.x + sl.w / 2), cy - (sl.y + sl.h / 2));
+      if (dist < bestDist) { bestDist = dist; bestSlot = sl; }
+    });
+
+    if (bestSlot) {
+      const occ = bestSlot.stoneId ? getStone(bestSlot.stoneId) : null;
+      if (occ && occ.locked && occ.id !== stone.id) {
+        // Нельзя класть поверх золотого камня — возвращаем камень туда, откуда его взяли!
+        snapStoneBackWhereTaken(stone);
+        showToast('Этот камень уже закреплён золотом!');
+      } else {
+        moveStoneToSlot(stone, bestSlot);
+      }
+    } else {
+      returnStoneHome(stone);
+    }
+  };
+  stone.el.addEventListener('pointerup', finishDrag);
+  stone.el.addEventListener('pointercancel', finishDrag);
+});
+
+// =========================================================
+// 6. АНИМАЦИЯ КОСМОСА + ЖИВОЙ ТАНЕЦ ОГОНЬКОВ + ЧАСТИЦЫ СГОРАНИЯ
+// =========================================================
+const cameraWorld = document.getElementById('camera-world');
+const skyBg = document.getElementById('sky-bg');
+const earthWrap = document.getElementById('earth-wrap');
+const sunLayer = document.getElementById('sun-layer');
+const moonLayer = document.getElementById('moon-layer');
+const crCanvas = document.getElementById('cosmos-rays-canvas');
+const crCtx = crCanvas.getContext('2d');
+const dustCanvas = document.getElementById('cosmos-dust-canvas');
+const dCtx = dustCanvas.getContext('2d');
+const fxCanvas = document.getElementById('fx-sparks');
+const fxCtx = fxCanvas.getContext('2d');
+
+const starsAnim = [
+  { el: document.getElementById('s1'), delay: 0.30, dur: 0.65, ph: 0.0, spd: 2.3 },
+  { el: document.getElementById('s2'), delay: 0.42, dur: 0.60, ph: 1.2, spd: 2.9 },
+  { el: document.getElementById('s3'), delay: 0.54, dur: 0.60, ph: 2.4, spd: 2.6 },
+  { el: document.getElementById('s4'), delay: 0.66, dur: 0.62, ph: 3.5, spd: 3.1 },
+  { el: document.getElementById('s5'), delay: 0.78, dur: 0.58, ph: 0.7, spd: 2.7 },
+  { el: document.getElementById('s6'), delay: 0.90, dur: 0.62, ph: 1.9, spd: 2.4 },
+  { el: document.getElementById('s7'), delay: 1.02, dur: 0.62, ph: 4.1, spd: 2.8 },
+  { el: document.getElementById('s8'), delay: 1.14, dur: 0.60, ph: 2.9, spd: 2.5 },
+  { el: document.getElementById('s9'), delay: 1.26, dur: 0.60, ph: 5.0, spd: 3.2 }
+];
+
+const motes = Array.from({ length: 48 }, () => ({
+  x: 60 + Math.random() * 960, y: 40 + Math.random() * 680,
+  r: 2 + Math.random() * 4.5, vy: -0.18 - Math.random() * 0.35,
+  vx: (Math.random() - 0.5) * 0.25, phase: Math.random() * Math.PI * 2
+}));
+
+function launchGuideSparks(x0, y0, x1, y1, count = 14, onArrive = null) {
+  let done = false;
+  for (let i = 0; i < count; i++) {
+    activeSparks.push({
+      mode: 'guide', t: -i * 0.038, dur: 0.78 + Math.random() * 0.16,
+      x0: x0 + (Math.random() - 0.5) * 90, y0: y0 + (Math.random() - 0.5) * 45,
+      cx: (x0 + x1) / 2 + (Math.random() - 0.5) * 260, cy: Math.min(y0, y1) - 180 + (Math.random() - 0.5) * 140,
+      x1: x1 + (Math.random() - 0.5) * 28, y1: y1 + (Math.random() - 0.5) * 28,
+      r: 5 + Math.random() * 6.5,
+      onDone: (!done && i === count - 1) ? () => {
+        done = true;
+        for (let b = 0; b < 18; b++) {
+          const a = Math.random() * Math.PI * 2, spd = 1.8 + Math.random() * 5.0;
+          activeSparks.push({ mode: 'burst', x: x1, y: y1, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 1.0, life: 1.0, r: 3.5 + Math.random() * 5.0 });
+        }
+        if (onArrive) onArrive();
+      } : null
+    });
+  }
+}
+
+let cosmosRevealActive = false;
+let cosmosRevealStart = 0;
+
+function triggerVictory() {
+  isWon = true;
+  btnCheck.classList.remove('ready', 'tut-pulse');
+  playWinTriumph();
+
+  if (!gameState.completedDays) gameState.completedDays = [];
+  if (!gameState.completedDays.includes(4)) gameState.completedDays.push(4);
+  writeLocalState();
+  sendBridge({ type: 'GAME_COMPLETE_PUZZLE_DAY', day: 4 });
+
+  const badStone = getStone('stone5_bad');
+  if (badStone && !badStone.destroyed) {
+    setTutorial(true, '✨', '<b>Золотое свечение!</b> Лишний сноп раскололся — Солнце, Луна и Звёзды зажигаются на небе!', false);
+    setTimeout(() => shatterAndDropStone(badStone), 240);
+  } else {
+    setTutorial(true, '✨', '<b>Золотое свечение!</b> Светила небесные заняли свои места!', false);
+  }
+
+  setTimeout(() => {
+    if (!isWon) return;
+    launchGuideSparks(540, 1615, 861, 112, 12, () => {
+      updateMusicBtnState();
+      showToast('♪ Открыта Мелодия Дня 4!');
+    });
+    launchGuideSparks(540, 1615, 540, 320, 14, null);
+  }, 380);
+
+  setTimeout(() => {
+    if (!isWon) return;
+    stageEl.classList.add('ui-hidden');
+    cameraWorld.classList.add('zoom-cosmos');
+    skyBg.style.filter = 'brightness(1.0)';
+    cosmosRevealActive = true;
+    cosmosRevealStart = performance.now();
+  }, 1050);
+
+  setTimeout(() => {
+    if (isWon) victoryCard.classList.add('show');
+  }, 3500);
+}
+
+function springBackOut(t, overshoot = 1.65) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const c3 = overshoot + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + overshoot * Math.pow(t - 1, 2);
+}
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutSine(t) { return 0.5 - 0.5 * Math.cos(Math.PI * t); }
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+let lastTime = performance.now();
+
+function renderLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const sec = now * 0.001;
+
+  if (!isDraggingGlobe) {
+    rotY += velY + 0.14 * dt;
+    rotX = Math.max(-0.55, Math.min(0.55, rotX + velX));
+    velY *= 0.94; velX *= 0.94;
+  }
+  const tRev = cosmosRevealActive ? Math.max(0, (now - cosmosRevealStart) / 1000) : 0;
+  const earthRiseP = cosmosRevealActive ? easeOutCubic(clamp01(tRev / 1.55)) : 0;
+  const earthY = 92 * (1 - earthRiseP);
+  const earthScale = 0.94 + 0.06 * earthRiseP;
+  earthWrap.style.transform = `translate3d(0, ${earthY.toFixed(1)}px, 0) scale(${earthScale.toFixed(4)})`;
+
+  const earthLit = cosmosRevealActive ? easeInOutSine(clamp01(tRev / 1.85)) : 0.04;
+  renderWebGLEarth(sec, earthLit);
+
+  if (!isWon) {
+    fires.forEach(f => {
+      if (!f.alive || f.el.classList.contains('flashing')) return;
+      const sx = 1 + 0.045 * Math.sin(sec * 7.2 + f.ph);
+      const sy = 1 + 0.065 * Math.cos(sec * 8.6 + f.ph * 1.4);
+      const rot = 2.8 * Math.sin(sec * 5.8 + f.ph * 0.8);
+      const glow = 12 + 8 * Math.sin(sec * 9.5 + f.ph);
+      f.el.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+      f.el.style.filter = `drop-shadow(0 0 ${glow.toFixed(0)}px rgba(255, 165, 45, 0.85))`;
+    });
+  }
+
+  for (let i = fallingStones.length - 1; i >= 0; i--) {
+    const f = fallingStones[i];
+    f.vy += 1.85; f.x += f.vx; f.y += f.vy; f.rot += f.vRot;
+    f.scale = Math.max(0.75, f.scale - 0.004);
+    f.el.style.left = f.x + 'px'; f.el.style.top = f.y + 'px';
+    f.el.style.transform = `rotate(${f.rot}deg) scale(${f.scale})`;
+    if (f.y > 2650) { f.el.style.display = 'none'; fallingStones.splice(i, 1); }
+  }
+
+  crCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  dCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  if (cosmosRevealActive) {
+    const sunP = easeOutCubic(clamp01((tRev - 0.12) / 1.25));
+    const sunOffX = 420 * (1 - sunP);
+    const sunPulseGlow = 24 + 10 * Math.sin(sec * 2.1);
+    sunLayer.style.opacity = clamp01(sunP * 1.6).toFixed(3);
+    sunLayer.style.transform = `translate3d(${sunOffX.toFixed(1)}px, 0, 0)`;
+    sunLayer.style.filter = `drop-shadow(0 0 ${sunPulseGlow.toFixed(0)}px rgba(255, 210, 95, 0.85))`;
+
+    const sunX = 868 + sunOffX, sunY = 293.5;
+    const raysAlpha = sunP * (0.88 + 0.12 * Math.sin(sec * 1.9));
+    if (raysAlpha > 0.02) {
+      const halo = crCtx.createRadialGradient(sunX, sunY, 35, sunX, sunY, 480);
+      halo.addColorStop(0, `rgba(255, 244, 185, ${0.52 * raysAlpha})`);
+      halo.addColorStop(0.45, `rgba(255, 195, 85, ${0.20 * raysAlpha})`);
+      halo.addColorStop(1, 'rgba(255, 170, 60, 0)');
+      crCtx.fillStyle = halo; crCtx.beginPath(); crCtx.arc(sunX, sunY, 480, 0, Math.PI * 2); crCtx.fill();
+
+      crCtx.save();
+      crCtx.translate(sunX, sunY);
+      crCtx.rotate(sec * 0.12);
+      for (let i = 0; i < 14; i++) {
+        crCtx.rotate((Math.PI * 2) / 14);
+        const len = 540 + 40 * Math.sin(sec * 1.4 + i);
+        const g = crCtx.createLinearGradient(0, 0, len, 0);
+        g.addColorStop(0, `rgba(255, 238, 170, ${0.34 * raysAlpha})`);
+        g.addColorStop(0.5, `rgba(255, 198, 90, ${0.12 * raysAlpha})`);
+        g.addColorStop(1, 'rgba(255, 180, 75, 0)');
+        crCtx.fillStyle = g;
+        crCtx.beginPath(); crCtx.moveTo(0, -14); crCtx.lineTo(len, -76); crCtx.lineTo(len, 76); crCtx.lineTo(0, 14); crCtx.closePath(); crCtx.fill();
+      }
+      crCtx.rotate(-sec * 0.21);
+      for (let i = 0; i < 9; i++) {
+        crCtx.rotate((Math.PI * 2) / 9);
+        const len = 430;
+        const g = crCtx.createLinearGradient(0, 0, len, 0);
+        g.addColorStop(0, `rgba(255, 248, 210, ${0.26 * raysAlpha})`);
+        g.addColorStop(1, 'rgba(255, 220, 140, 0)');
+        crCtx.fillStyle = g;
+        crCtx.beginPath(); crCtx.moveTo(0, -6); crCtx.lineTo(len, -30); crCtx.lineTo(len, 30); crCtx.lineTo(0, 6); crCtx.closePath(); crCtx.fill();
+      }
+      crCtx.restore();
+    }
+
+    const moonP = easeOutCubic(clamp01((tRev - 0.18) / 1.25));
+    const moonOffX = -360 * (1 - moonP);
+    const moonPulse = 0.72 + 0.28 * Math.sin(sec * 1.7);
+    moonLayer.style.opacity = clamp01(moonP * 1.6).toFixed(3);
+    moonLayer.style.transform = `translate3d(${moonOffX.toFixed(1)}px, 0, 0)`;
+    moonLayer.style.filter = `brightness(${(1 + 0.1 * moonPulse).toFixed(2)}) drop-shadow(0 0 ${(22 + 12 * moonPulse).toFixed(0)}px rgba(255, 242, 198, ${(0.55 + 0.3 * moonPulse).toFixed(2)}))`;
+
+    if (moonP > 0.05) {
+      const mx = 286.5 + moonOffX, my = 318.5;
+      const mg = crCtx.createRadialGradient(mx, my, 25, mx, my, 240);
+      mg.addColorStop(0, `rgba(225, 238, 255, ${0.26 * moonP * moonPulse})`);
+      mg.addColorStop(0.55, `rgba(165, 200, 255, ${0.10 * moonP * moonPulse})`);
+      mg.addColorStop(1, 'rgba(130, 180, 255, 0)');
+      crCtx.fillStyle = mg; crCtx.beginPath(); crCtx.arc(mx, my, 240, 0, Math.PI * 2); crCtx.fill();
+    }
+
+    starsAnim.forEach(st => {
+      const u = clamp01((tRev - st.delay) / st.dur);
+      if (u <= 0) {
+        st.el.style.opacity = '0';
+        st.el.style.transform = 'scale(0)';
+        return;
+      }
+      const popSc = springBackOut(u, 1.75);
+      const twinkleFade = clamp01((tRev - st.delay - st.dur * 0.6) / 0.6);
+      const tw = Math.sin(sec * st.spd + st.ph);
+      const sc = popSc * (1 + 0.10 * tw * twinkleFade);
+      const rot = 4.5 * Math.sin(sec * (st.spd * 0.6) + st.ph) * twinkleFade;
+      const glow = 12 + 14 * (0.5 + 0.5 * tw) * twinkleFade;
+      const bright = 1.0 + 0.24 * (0.5 + 0.5 * tw) * twinkleFade;
+      const op = clamp01(u * 2.2) * (0.76 + 0.24 * (0.5 + 0.5 * tw) * twinkleFade);
+
+      st.el.style.opacity = op.toFixed(3);
+      st.el.style.transform = `scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
+      st.el.style.filter = `brightness(${bright.toFixed(2)}) drop-shadow(0 0 ${glow.toFixed(0)}px rgba(255, 232, 138, 0.9))`;
+    });
+
+    const dustFade = clamp01((tRev - 0.5) / 1.2);
+    motes.forEach(m => {
+      m.x += m.vx + Math.sin(sec * 1.2 + m.phase) * 0.22; m.y += m.vy;
+      if (m.y < 20) { m.y = 690; m.x = 60 + Math.random() * 960; }
+      const a = (0.25 + 0.58 * Math.sin(sec * 2.4 + m.phase)) * dustFade;
+      const g = dCtx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.5);
+      g.addColorStop(0, `rgba(255, 245, 195, ${Math.max(0, a)})`);
+      g.addColorStop(1, 'rgba(255, 210, 120, 0)');
+      dCtx.fillStyle = g; dCtx.beginPath(); dCtx.arc(m.x, m.y, m.r * 2.5, 0, Math.PI * 2); dCtx.fill();
+    });
+  }
+
+  fxCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+  for (let i = activeSparks.length - 1; i >= 0; i--) {
+    const sp = activeSparks[i];
+    if (sp.mode === 'guide') {
+      sp.t += dt / sp.dur;
+      if (sp.t < 0) continue;
+      if (sp.t >= 1) {
+        const cb = sp.onDone;
+        activeSparks.splice(i, 1);
+        if (cb) cb();
+        continue;
+      }
+      const u = 1 - sp.t;
+      const px = u*u*sp.x0 + 2*u*sp.t*sp.cx + sp.t*sp.t*sp.x1;
+      const py = u*u*sp.y0 + 2*u*sp.t*sp.cy + sp.t*sp.t*sp.y1;
+      const al = Math.sin(sp.t * Math.PI);
+      const g = fxCtx.createRadialGradient(px, py, 0, px, py, sp.r * 3);
+      g.addColorStop(0, `rgba(255, 248, 210, ${al})`);
+      g.addColorStop(0.4, `rgba(255, 195, 85, ${al * 0.7})`);
+      g.addColorStop(1, 'rgba(255, 170, 50, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(px, py, sp.r * 3, 0, Math.PI * 2); fxCtx.fill();
+    } else if (sp.mode === 'ember') {
+      sp.x += sp.vx + Math.sin(sec * 8 + sp.wobblePh) * 1.1;
+      sp.y += sp.vy;
+      sp.vy *= 0.98;
+      sp.life -= dt * sp.decay;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const rad = Math.max(1, sp.r * (0.4 + 0.8 * sp.life));
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, rad * 2.4);
+      g.addColorStop(0, `rgba(255, 240, 175, ${sp.life})`);
+      g.addColorStop(0.45, `rgba(255, 130, 35, ${sp.life * 0.85})`);
+      g.addColorStop(1, 'rgba(180, 40, 10, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, rad * 2.4, 0, Math.PI * 2); fxCtx.fill();
+    } else if (sp.mode === 'smoke') {
+      sp.x += sp.vx + Math.sin(sec * 3.5 + sp.wobblePh) * 0.7;
+      sp.y += sp.vy;
+      sp.r += dt * 26;
+      sp.life -= dt * sp.decay;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const al = Math.sin(sp.life * Math.PI) * 0.38;
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r);
+      g.addColorStop(0, `rgba(205, 195, 185, ${al})`);
+      g.addColorStop(0.6, `rgba(130, 135, 150, ${al * 0.55})`);
+      g.addColorStop(1, 'rgba(80, 90, 110, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); fxCtx.fill();
+    } else {
+      sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.12; sp.life -= dt * 1.1;
+      if (sp.life <= 0) { activeSparks.splice(i, 1); continue; }
+      const g = fxCtx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r * 2.5);
+      g.addColorStop(0, `rgba(255, 250, 220, ${sp.life})`);
+      g.addColorStop(1, 'rgba(255, 185, 70, 0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sp.x, sp.y, sp.r * 2.5, 0, Math.PI * 2); fxCtx.fill();
+    }
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+// =========================================================
+// 7. СБРОС, КНОПКИ, МОДАЛКИ И НАСТРОЙКИ
+// =========================================================
+function resetLevel() {
+  isWon = false;
+  cosmosRevealActive = false;
+  fallingStones = [];
+  flamesLeft = 3;
+  hintsLeft = 1;
+  lampCountEl.textContent = hintsLeft;
+
+  fires.forEach(f => {
+    f.alive = true;
+    f.el.classList.remove('flashing', 'extinguished');
+    f.el.style.opacity = '';
+  });
+
+  cameraWorld.classList.remove('zoom-cosmos');
+  skyBg.style.filter = 'brightness(0.72)';
+  sunLayer.style.opacity = '0';
+  moonLayer.style.opacity = '0';
+  starsAnim.forEach(st => { st.el.style.opacity = '0'; st.el.style.transform = 'scale(0)'; });
+
+  victoryCard.classList.remove('show');
+  stageEl.classList.remove('ui-hidden');
+  document.getElementById('btn-return-victory').classList.remove('show');
+
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    st.locked = false;
+    st.destroyed = false;
+    st.slotId = null;
+    st.el.style.display = '';
+    st.el.style.transform = '';
+    st.el.classList.remove('state-blue', 'state-gold', 'cracking', 'falling');
+    returnStoneHomeVisually(st);
+  });
+  updateMusicBtnState();
+  updateUIState();
+}
+
+document.getElementById('btn-reload').addEventListener('click', () => {
+  if (isWon) return;
+  playStoneClack(120);
+  slots.forEach(sl => sl.stoneId = null);
+  stones.forEach(st => {
+    if (st.destroyed) return;
+    if (!st.locked) { st.slotId = null; st.el.classList.remove('state-blue'); returnStoneHomeVisually(st); }
+    else getSlot(st.slotId).stoneId = st.id;
+  });
+  updateUIState();
+});
+
+function toggleWatchMode() {
+  const showCard = !victoryCard.classList.contains('show');
+  victoryCard.classList.toggle('show', showCard);
+  document.getElementById('btn-return-victory').classList.toggle('show', !showCard);
+}
+
+document.querySelectorAll('.glif-hit').forEach(g => {
+  g.addEventListener('click', () => { playStoneClack(210); showToast(g.dataset.title); });
+});
+document.getElementById('btn-book').addEventListener('click', () => { playStoneClack(180); document.getElementById('modal-book').classList.add('open'); });
+document.getElementById('btn-settings').addEventListener('click', () => { playStoneClack(160); applySyncedSettings(); document.getElementById('modal-settings').classList.add('open'); });
+document.getElementById('btn-back').addEventListener('click', () => { playStoneClack(140); goToEarth(false); });
+document.getElementById('btn-music').addEventListener('click', openMusicFromTopBtn);
+
+function pushSettingPatch(patch) {
+  gameState.settings = { ...gameState.settings, ...patch };
+  writeLocalState();
+  sendBridge({ type: 'GAME_UPDATE_SETTINGS', patch });
+}
+
+document.getElementById('set-sfx').addEventListener('change', e => { sfxEnabled = e.target.checked; pushSettingPatch({ sfxEnabled }); });
+document.getElementById('set-tut').addEventListener('change', e => { tutEnabled = e.target.checked; pushSettingPatch({ tutorialEnabled: tutEnabled }); updateUIState(); });
+document.getElementById('set-music-bonus').addEventListener('change', e => { pushSettingPatch({ autoBonusMelody: e.target.checked }); });
+function onMusicVolumeInput(e) {
+  const pct = Number(e.target.value), v = Math.max(0, Math.min(1, pct / 100));
+  document.getElementById('val-music-volume').textContent = pct + '%';
+  pushSettingPatch({ musicVolume: v });
+  window.dispatchEvent(new CustomEvent('bible:bgmusicvolume', { detail: { volume: v } }));
+}
+document.getElementById('set-music-volume').addEventListener('input', onMusicVolumeInput);
+document.getElementById('set-music-volume').addEventListener('change', onMusicVolumeInput);
+
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+initTextures();
+applySyncedSettings();
+if (isEmbedded) sendBridge({ type: 'SCENE_READY', scene: 'day4' });
+requestAnimationFrame(renderLoop);
+</script>
+<link rel="stylesheet" href="../../tutorial-focus.css">
+<script src="../../tutorial-focus.js"></script>
+</body>
+</html>
